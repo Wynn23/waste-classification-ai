@@ -1,0 +1,47 @@
+# Python / Backend
+backend/venv/
+backend/__pycache__/
+backend/*.pyc
+backend/*.pyo
+backend/.pytest_cache/
+backend/predictions.db
+backend/*.db
+*.log
+hs_err_pid*.log
+replay_pid*.log
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# Flutter / Mobile
+mobile/.dart_tool/
+mobile/build/
+mobile/.idea/
+mobile/.gradle/
+mobile/android/.gradle/
+mobile/android/app/build/
+mobile/ios/Pods/
+mobile/macos/Pods/
+mobile/*.lock
+!mobile/pubspec.lock
+__pycache__/
+
+# Env (keep .env.example, ignore real .env)
+backend/.env
+frontend/.env
+mobile/.env
+.env
+
+# OS / Editor
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.tmp
+*.temp
+
+# Model besar (opsional - uncomment jika model >100MB dan mau pakai Git LFS)
+# backend/models/*.h5
+# backend/models/*.keras
