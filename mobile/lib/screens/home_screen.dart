@@ -6,7 +6,7 @@ import 'package:image_cropper/image_cropper.dart';
 
 import '../services/api_service.dart';
 import '../services/storage_service.dart';
-import '../widgets/glass_card.dart';
+import '../theme/app_theme.dart';
 import 'result_screen.dart';
 import 'settings_screen.dart';
 
@@ -24,7 +24,7 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
+class _HomeScreenState extends State<HomeScreen> {
   Uint8List? _selectedImageBytes;
   String _selectedImageName = 'waste.jpg';
   bool _isLoading = false;
@@ -33,26 +33,11 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   Map<String, String>? _userProfile;
 
   final ImagePicker _picker = ImagePicker();
-  late AnimationController _pulseController;
-  late Animation<double> _pulseAnimation;
 
   @override
   void initState() {
     super.initState();
     _refreshStatus();
-    _pulseController = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 2),
-    )..repeat(reverse: true);
-    _pulseAnimation = Tween<double>(begin: 0.95, end: 1.05).animate(
-      CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
-    );
-  }
-
-  @override
-  void dispose() {
-    _pulseController.dispose();
-    super.dispose();
   }
 
   Future<void> _refreshStatus() async {
@@ -66,58 +51,40 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     }
   }
 
-  /// Cek apakah platform mendukung kamera
   bool get _isCameraSupported {
     if (kIsWeb) return false;
     return defaultTargetPlatform == TargetPlatform.android ||
         defaultTargetPlatform == TargetPlatform.iOS;
   }
 
-  /// Menampilkan dialog info jika kamera tidak tersedia
   void _showCameraNotSupportedDialog() {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1A2940),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Row(
-          children: [
-            Icon(Icons.info_outline, color: Color(0xFF06B6D4), size: 24),
-            SizedBox(width: 10),
-            Text('Kamera Tidak Tersedia', style: TextStyle(fontSize: 17, color: Colors.white)),
-          ],
-        ),
+        title: const Text('Kamera tidak tersedia'),
         content: const Text(
           'Kamera hanya dapat digunakan pada perangkat Android atau iOS.\n\n'
-          'Pada platform desktop (Windows/macOS/Linux), gunakan tombol "Galeri" untuk memilih file gambar dari komputer.',
-          style: TextStyle(color: Color(0xFF94A3B8), fontSize: 13, height: 1.5),
+          'Di desktop (Windows/macOS/Linux), gunakan tombol Galeri untuk memilih file gambar dari komputer.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Mengerti', style: TextStyle(color: Color(0xFF059669), fontWeight: FontWeight.bold)),
+            child: const Text('Mengerti'),
           ),
           ElevatedButton.icon(
             onPressed: () {
               Navigator.pop(ctx);
               _pickImage(ImageSource.gallery);
             },
-            icon: const Icon(Icons.photo_library, size: 18),
-            label: const Text('Pilih dari Galeri'),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF059669),
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-            ),
+            icon: const Icon(Icons.photo_library_outlined, size: 18),
+            label: const Text('Pilih dari galeri'),
           ),
         ],
       ),
     );
   }
 
-  /// Memilih gambar dari Kamera atau Galeri
   Future<void> _pickImage(ImageSource source) async {
-    // Jika user memilih kamera tapi platform tidak support
     if (source == ImageSource.camera && !_isCameraSupported) {
       _showCameraNotSupportedDialog();
       return;
@@ -148,16 +115,15 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     }
   }
 
-  /// Fitur Cropping Gambar
   Future<void> _cropImage(XFile pickedFile) async {
     try {
       final cropped = await ImageCropper().cropImage(
         sourcePath: pickedFile.path,
         uiSettings: [
           AndroidUiSettings(
-            toolbarTitle: 'Pangkas Sampah',
-            toolbarColor: const Color(0xFF059669),
-            toolbarWidgetColor: Colors.white,
+            toolbarTitle: 'Pangkas sampah',
+            toolbarColor: AppColors.ink,
+            toolbarWidgetColor: AppColors.panel,
             initAspectRatio: CropAspectRatioPreset.square,
             lockAspectRatio: false,
             aspectRatioPresets: [
@@ -168,7 +134,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             ],
           ),
           IOSUiSettings(
-            title: 'Pangkas Sampah',
+            title: 'Pangkas sampah',
             aspectRatioPresets: [
               CropAspectRatioPreset.original,
               CropAspectRatioPreset.square,
@@ -200,8 +166,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     }
   }
 
-  /// Menghasilkan sampel gambar uji coba cepat untuk kemudahan pengujian
-  Future<void> _generateSampleImage(String label, Color color) async {
+  Future<void> _generateSampleImage(String label, String classId, Color color, String emoji) async {
     setState(() {
       _isLoading = true;
       _errorMessage = null;
@@ -211,12 +176,44 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       final recorder = ui.PictureRecorder();
       final canvas = Canvas(recorder, const Rect.fromLTWH(0, 0, 400, 400));
 
-      final paint = Paint()..color = color;
-      canvas.drawRect(const Rect.fromLTWH(0, 0, 400, 400), paint);
+      final bgPaint = Paint()
+        ..shader = ui.Gradient.linear(
+          const Offset(0, 0),
+          const Offset(400, 400),
+          [AppColors.ink, color.withAlpha(150)],
+        );
+      canvas.drawRect(const Rect.fromLTWH(0, 0, 400, 400), bgPaint);
 
-      // Gambar detail bentuk di kanvas
-      final centerPaint = Paint()..color = Colors.white.withAlpha(200);
-      canvas.drawCircle(const Offset(200, 200), 120, centerPaint);
+      final circlePaint = Paint()
+        ..color = color.withAlpha(60)
+        ..style = PaintingStyle.fill;
+      canvas.drawCircle(const Offset(200, 175), 110, circlePaint);
+
+      final borderPaint = Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 4;
+      canvas.drawCircle(const Offset(200, 175), 110, borderPaint);
+
+      final textPainter = TextPainter(
+        text: TextSpan(text: emoji, style: const TextStyle(fontSize: 82)),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      textPainter.paint(canvas, Offset(200 - textPainter.width / 2, 175 - textPainter.height / 2));
+
+      final labelPainter = TextPainter(
+        text: TextSpan(
+          text: label.toUpperCase(),
+          style: const TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+            color: AppColors.panel,
+            letterSpacing: 1.5,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      labelPainter.paint(canvas, Offset(200 - labelPainter.width / 2, 315));
 
       final picture = recorder.endRecording();
       final img = await picture.toImage(400, 400);
@@ -225,7 +222,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 
       setState(() {
         _selectedImageBytes = pngBytes;
-        _selectedImageName = 'sample_${label.toLowerCase()}.png';
+        _selectedImageName = 'sample_${classId.toLowerCase()}.png';
         _isLoading = false;
       });
     } catch (e) {
@@ -236,7 +233,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     }
   }
 
-  /// Mengirim gambar terpilih ke FastAPI backend untuk klasifikasi
   Future<void> _classifyImage() async {
     if (_selectedImageBytes == null) return;
 
@@ -275,537 +271,53 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     }
   }
 
+  void _openSettings() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => SettingsScreen(onStateChange: _refreshStatus),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    const primaryColor = Color(0xFF059669);
-    const darkBg = Color(0xFF0B1120);
-
     return Scaffold(
-      backgroundColor: darkBg,
-      body: RefreshIndicator(
-        onRefresh: _refreshStatus,
-        color: primaryColor,
-        backgroundColor: const Color(0xFF1A2940),
-        child: CustomScrollView(
-          slivers: [
-            // Gradient App Bar
-            SliverAppBar(
-              expandedHeight: 120,
-              floating: false,
-              pinned: true,
-              backgroundColor: const Color(0xFF0B1120),
-              flexibleSpace: FlexibleSpaceBar(
-                background: Container(
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        Color(0xFF064E3B),
-                        Color(0xFF0B1120),
-                      ],
-                    ),
-                  ),
-                ),
-                titlePadding: const EdgeInsets.only(left: 16, bottom: 14),
-                title: Row(
+      backgroundColor: AppColors.concrete,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            _buildHeader(),
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: _refreshStatus,
+                color: AppColors.ink,
+                backgroundColor: AppColors.panel,
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFF059669), Color(0xFF06B6D4)],
-                        ),
-                        borderRadius: BorderRadius.circular(10),
-                        boxShadow: [
-                          BoxShadow(
-                            color: primaryColor.withAlpha(80),
-                            blurRadius: 10,
-                          ),
-                        ],
-                      ),
-                      child: const Text('🌱', style: TextStyle(fontSize: 16)),
+                    if (_userProfile != null) ...[
+                      _buildGreeting(),
+                      const SizedBox(height: 14),
+                    ],
+                    Text(
+                      'Pilah sampah tanpa menebak.',
+                      style: appText(size: 31, weight: FontWeight.w800, height: 0.98, letterSpacing: -1.2),
                     ),
-                    const SizedBox(width: 10),
-                    const Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'WasteAI',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 16,
-                            color: Colors.white,
-                          ),
-                        ),
-                        Text(
-                          'Deteksi Sampah Berbasis AI',
-                          style: TextStyle(fontSize: 9, color: Color(0xFF94A3B8)),
-                        ),
-                      ],
+                    const SizedBox(height: 10),
+                    Text(
+                      'Foto satu barang. Model mengenali materialnya dari dua belas kategori, menunjukkan wadah yang benar, dan mencatat hasilnya ke riwayat.',
+                      style: appText(size: 13, color: AppColors.inkSoft, height: 1.55),
                     ),
+                    const SizedBox(height: 18),
+                    _buildTray(),
+                    const SizedBox(height: 18),
+                    _buildSamples(),
+                    const SizedBox(height: 18),
+                    _buildQuickLinks(),
                   ],
                 ),
-              ),
-              actions: [
-                // Backend Status Badge
-                Container(
-                  margin: const EdgeInsets.symmetric(vertical: 14, horizontal: 4),
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: _isBackendOnline
-                        ? const Color(0xFF059669).withAlpha(30)
-                        : const Color(0xFFEF4444).withAlpha(30),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: _isBackendOnline
-                          ? const Color(0xFF059669).withAlpha(80)
-                          : const Color(0xFFEF4444).withAlpha(80),
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 7,
-                        height: 7,
-                        decoration: BoxDecoration(
-                          color: _isBackendOnline ? const Color(0xFF10B981) : const Color(0xFFEF4444),
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: (_isBackendOnline ? const Color(0xFF10B981) : const Color(0xFFEF4444))
-                                  .withAlpha(120),
-                              blurRadius: 6,
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        _isBackendOnline ? 'Online' : 'Offline',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: _isBackendOnline ? const Color(0xFF10B981) : const Color(0xFFFCA5A5),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  icon: Icon(Icons.settings_outlined, color: Colors.white.withAlpha(160)),
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => SettingsScreen(onStateChange: _refreshStatus),
-                      ),
-                    );
-                  },
-                ),
-              ],
-            ),
-
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
-              sliver: SliverList(
-                delegate: SliverChildListDelegate([
-                  // User Greeting Banner
-                  if (_userProfile != null)
-                    Container(
-                      margin: const EdgeInsets.only(bottom: 14),
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [
-                            primaryColor.withAlpha(20),
-                            const Color(0xFF06B6D4).withAlpha(10),
-                          ],
-                        ),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: primaryColor.withAlpha(40)),
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(6),
-                            decoration: BoxDecoration(
-                              color: primaryColor.withAlpha(30),
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(Icons.person, color: primaryColor, size: 18),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              'Halo, ${_userProfile!['full_name'] ?? _userProfile!['username']}! 👋',
-                              style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: Color(0xFFD1FAE5),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                  // Main Scanner Card — Hero Area
-                  GlassCard(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      children: [
-                        if (_selectedImageBytes != null) ...[
-                          // Preview of selected / cropped image
-                          Stack(
-                            alignment: Alignment.topRight,
-                            children: [
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(14),
-                                child: Image.memory(
-                                  _selectedImageBytes!,
-                                  height: 250,
-                                  width: double.infinity,
-                                  fit: BoxFit.cover,
-                                ),
-                              ),
-                              // Overlay gradient at bottom
-                              Positioned(
-                                bottom: 0,
-                                left: 0,
-                                right: 0,
-                                child: Container(
-                                  height: 50,
-                                  decoration: BoxDecoration(
-                                    borderRadius: const BorderRadius.vertical(bottom: Radius.circular(14)),
-                                    gradient: LinearGradient(
-                                      begin: Alignment.topCenter,
-                                      end: Alignment.bottomCenter,
-                                      colors: [
-                                        Colors.transparent,
-                                        Colors.black.withAlpha(120),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              Container(
-                                margin: const EdgeInsets.all(8),
-                                decoration: BoxDecoration(
-                                  color: Colors.black.withAlpha(150),
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: IconButton(
-                                  icon: const Icon(Icons.close, color: Colors.white, size: 20),
-                                  tooltip: 'Hapus',
-                                  onPressed: () => setState(() => _selectedImageBytes = null),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 16),
-                        ] else ...[
-                          // Animated Upload Placeholder
-                          AnimatedBuilder(
-                            animation: _pulseAnimation,
-                            builder: (context, child) {
-                              return Transform.scale(
-                                scale: _pulseAnimation.value,
-                                child: child,
-                              );
-                            },
-                            child: Container(
-                              height: 190,
-                              width: double.infinity,
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                  colors: [
-                                    primaryColor.withAlpha(15),
-                                    const Color(0xFF06B6D4).withAlpha(10),
-                                    const Color(0xFF1A2940),
-                                  ],
-                                ),
-                                borderRadius: BorderRadius.circular(16),
-                                border: Border.all(
-                                  color: primaryColor.withAlpha(40),
-                                  width: 1.5,
-                                ),
-                              ),
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  ShaderMask(
-                                    shaderCallback: (bounds) => const LinearGradient(
-                                      colors: [Color(0xFF059669), Color(0xFF06B6D4)],
-                                    ).createShader(bounds),
-                                    child: const Icon(
-                                      Icons.add_a_photo_outlined,
-                                      size: 52,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 12),
-                                  const Text(
-                                    'Pilih atau Ambil Foto Sampah',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 15,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    _isCameraSupported
-                                        ? 'Kamera, Galeri, atau Preset Sampel'
-                                        : 'Galeri atau Preset Sampel',
-                                    style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                        ],
-
-                        // Action Buttons: Camera & Gallery
-                        Row(
-                          children: [
-                            Expanded(
-                              child: _ActionButton(
-                                icon: Icons.camera_alt,
-                                label: 'Kamera',
-                                gradientColors: const [Color(0xFF059669), Color(0xFF10B981)],
-                                isSupported: _isCameraSupported,
-                                onPressed: () => _pickImage(ImageSource.camera),
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: _ActionButton(
-                                icon: Icons.photo_library,
-                                label: 'Galeri',
-                                gradientColors: const [Color(0xFF06B6D4), Color(0xFF0EA5E9)],
-                                onPressed: () => _pickImage(ImageSource.gallery),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 14),
-
-                        // Analyze Button
-                        Container(
-                          width: double.infinity,
-                          decoration: BoxDecoration(
-                            gradient: (_selectedImageBytes != null && !_isLoading)
-                                ? const LinearGradient(
-                                    colors: [Color(0xFF059669), Color(0xFF06B6D4)],
-                                  )
-                                : null,
-                            borderRadius: BorderRadius.circular(14),
-                            boxShadow: (_selectedImageBytes != null && !_isLoading)
-                                ? [
-                                    BoxShadow(
-                                      color: primaryColor.withAlpha(60),
-                                      blurRadius: 16,
-                                      offset: const Offset(0, 4),
-                                    ),
-                                  ]
-                                : null,
-                          ),
-                          child: ElevatedButton.icon(
-                            onPressed: (_selectedImageBytes != null && !_isLoading)
-                                ? _classifyImage
-                                : null,
-                            icon: _isLoading
-                                ? const SizedBox(
-                                    width: 18,
-                                    height: 18,
-                                    child: CircularProgressIndicator(
-                                      color: Colors.white,
-                                      strokeWidth: 2,
-                                    ),
-                                  )
-                                : const Icon(Icons.auto_awesome, size: 20),
-                            label: Text(
-                              _isLoading ? 'Menganalisis...' : 'Klasifikasikan Sampah',
-                              style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: (_selectedImageBytes != null && !_isLoading)
-                                  ? Colors.transparent
-                                  : const Color(0xFF1E3348),
-                              foregroundColor: Colors.white,
-                              disabledBackgroundColor: const Color(0xFF1E3348),
-                              disabledForegroundColor: const Color(0xFF475569),
-                              minimumSize: const Size(double.infinity, 52),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              elevation: 0,
-                              shadowColor: Colors.transparent,
-                            ),
-                          ),
-                        ),
-
-                        // Error Message Box
-                        if (_errorMessage != null) ...[
-                          const SizedBox(height: 12),
-                          Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFEF4444).withAlpha(15),
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: const Color(0xFFEF4444).withAlpha(40)),
-                            ),
-                            child: Row(
-                              children: [
-                                const Icon(Icons.error_outline, color: Color(0xFFFCA5A5), size: 18),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    _errorMessage!,
-                                    style: const TextStyle(color: Color(0xFFFCA5A5), fontSize: 12),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-
-                  // Quick 1-Click Test Samples
-                  GlassCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            ShaderMask(
-                              shaderCallback: (bounds) => const LinearGradient(
-                                colors: [Color(0xFF059669), Color(0xFF06B6D4)],
-                              ).createShader(bounds),
-                              child: const Icon(Icons.touch_app, size: 22, color: Colors.white),
-                            ),
-                            const SizedBox(width: 8),
-                            const Text(
-                              'Uji Coba Cepat',
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 15,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        const Text(
-                          'Pilih sampel untuk menguji klasifikasi tanpa kamera:',
-                          style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
-                        ),
-                        const SizedBox(height: 12),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            _sampleChip('Plastik', const Color(0xFFF59E0B), '🧴'),
-                            _sampleChip('Organik', const Color(0xFF10B981), '🌿'),
-                            _sampleChip('Kertas', const Color(0xFF3B82F6), '📄'),
-                            _sampleChip('Kardus', const Color(0xFFD97706), '📦'),
-                            _sampleChip('Logam', const Color(0xFF64748B), '🥫'),
-                            _sampleChip('Kaca', const Color(0xFF06B6D4), '🍾'),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-
-                  // Quick Navigation Cards (Guide & History)
-                  Row(
-                    children: [
-                      Expanded(
-                        child: GlassCard(
-                          padding: const EdgeInsets.all(16),
-                          onTap: widget.onNavigateToGuide,
-                          gradient: LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [
-                              const Color(0xFF059669).withAlpha(20),
-                              const Color(0xFF1A2940).withAlpha(200),
-                            ],
-                          ),
-                          child: const Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text('📚', style: TextStyle(fontSize: 28)),
-                              SizedBox(height: 10),
-                              Text(
-                                'Panduan 6 Kategori',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 13,
-                                  color: Colors.white,
-                                ),
-                              ),
-                              SizedBox(height: 3),
-                              Text(
-                                'Edukasi tempat sampah & 3R',
-                                style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: GlassCard(
-                          padding: const EdgeInsets.all(16),
-                          onTap: widget.onNavigateToHistory,
-                          gradient: LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [
-                              const Color(0xFF06B6D4).withAlpha(20),
-                              const Color(0xFF1A2940).withAlpha(200),
-                            ],
-                          ),
-                          child: const Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text('🕒', style: TextStyle(fontSize: 28)),
-                              SizedBox(height: 10),
-                              Text(
-                                'Riwayat Pemilahan',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 13,
-                                  color: Colors.white,
-                                ),
-                              ),
-                              SizedBox(height: 3),
-                              Text(
-                                'Data tersimpan di SQLite',
-                                style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 24),
-                ]),
               ),
             ),
           ],
@@ -814,90 +326,375 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     );
   }
 
-  Widget _sampleChip(String name, Color color, String emoji) {
-    return ActionChip(
-      avatar: Text(emoji, style: const TextStyle(fontSize: 14)),
-      label: Text(
-        name,
-        style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: color),
+  Widget _buildHeader() {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
+      decoration: const BoxDecoration(
+        color: AppColors.concrete,
+        border: Border(bottom: BorderSide(color: AppColors.ink, width: 2)),
       ),
-      backgroundColor: color.withAlpha(20),
-      side: BorderSide(color: color.withAlpha(60)),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      onPressed: () => _generateSampleImage(name, color),
+      child: Row(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            color: AppColors.ink,
+            child: const Icon(Icons.recycling, color: AppColors.signal, size: 20),
+          ),
+          const SizedBox(width: 10),
+          Text('WASTEAI', style: appText(size: 16, weight: FontWeight.w800, letterSpacing: -0.2)),
+          const Spacer(),
+          AppStatusBadge(
+            online: _isBackendOnline,
+            label: _isBackendOnline ? 'Online' : 'Offline',
+          ),
+          IconButton(
+            onPressed: _openSettings,
+            icon: const Icon(Icons.settings_outlined, size: 22),
+            tooltip: 'Pengaturan',
+          ),
+        ],
+      ),
     );
   }
-}
 
-/// Custom styled action button with gradient
-class _ActionButton extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final List<Color> gradientColors;
-  final VoidCallback onPressed;
-  final bool isSupported;
-
-  const _ActionButton({
-    required this.icon,
-    required this.label,
-    required this.gradientColors,
-    required this.onPressed,
-    this.isSupported = true,
-  });
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildGreeting() {
+    final fullName = _userProfile!['full_name'] ?? '';
+    final name = fullName.isNotEmpty ? fullName : (_userProfile!['username'] ?? '');
     return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: isSupported
-              ? gradientColors.map((c) => c.withAlpha(25)).toList()
-              : [const Color(0xFF1E3348), const Color(0xFF1E3348)],
-        ),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: isSupported
-              ? gradientColors.first.withAlpha(60)
-              : Colors.white.withAlpha(12),
-        ),
+        color: AppColors.signal.withAlpha(45),
+        border: Border.all(color: AppColors.ink, width: 1.5),
       ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onPressed,
-          borderRadius: BorderRadius.circular(12),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 14),
+      child: Row(
+        children: [
+          const Icon(Icons.person_outline, size: 18, color: AppColors.ink),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'Halo, $name. Siap memilah hari ini?',
+              style: appText(size: 12, weight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTray() {
+    return AppPanel(
+      padding: EdgeInsets.zero,
+      hardShadow: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: const BoxDecoration(
+              border: Border(bottom: BorderSide(color: AppColors.ink, width: 2)),
+            ),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(
-                  icon,
-                  color: isSupported ? gradientColors.first : const Color(0xFF475569),
-                  size: 20,
+                Text('Baki pemindaian', style: appText(size: 14, weight: FontWeight.w800)),
+                const Spacer(),
+                Text('JPG, PNG, WEBP', style: appText(size: 10, weight: FontWeight.w700, color: AppColors.inkSoft)),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              children: [
+                _buildDropZone(),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: AppSecondaryButton(
+                        label: 'Kamera',
+                        icon: Icons.photo_camera_outlined,
+                        onPressed: () => _pickImage(ImageSource.camera),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: AppSecondaryButton(
+                        label: 'Galeri',
+                        icon: Icons.photo_library_outlined,
+                        onPressed: () => _pickImage(ImageSource.gallery),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 8),
-                Text(
-                  label,
-                  style: TextStyle(
-                    color: isSupported ? gradientColors.first : const Color(0xFF475569),
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
-                  ),
+                const SizedBox(height: 8),
+                AppPrimaryButton(
+                  label: _isLoading ? 'Menganalisis…' : 'Klasifikasi sampah',
+                  icon: Icons.center_focus_strong,
+                  loading: _isLoading,
+                  onPressed: (_selectedImageBytes != null && !_isLoading) ? _classifyImage : null,
                 ),
-                if (!isSupported) ...[
-                  const SizedBox(width: 4),
-                  Icon(
-                    Icons.desktop_windows,
-                    size: 12,
-                    color: Colors.white.withAlpha(40),
+                if (_errorMessage != null) ...[
+                  const SizedBox(height: 10),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: AppColors.panel,
+                      border: Border.all(color: AppColors.brick, width: 2),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(Icons.error_outline, color: AppColors.brick, size: 18),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            _errorMessage!,
+                            style: appText(size: 12, color: AppColors.brick, height: 1.4),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ],
             ),
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDropZone() {
+    if (_selectedImageBytes != null) {
+      return Stack(
+        children: [
+          Container(
+            height: 230,
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: AppColors.ink,
+              border: Border.all(color: AppColors.ink, width: 2),
+            ),
+            child: Image.memory(_selectedImageBytes!, fit: BoxFit.contain),
+          ),
+          if (_isLoading)
+            Positioned.fill(
+              child: Container(
+                color: AppColors.ink.withAlpha(150),
+                alignment: Alignment.center,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const SizedBox(
+                      width: 26,
+                      height: 26,
+                      child: CircularProgressIndicator(strokeWidth: 2.5, color: AppColors.signal),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      'Menganalisis citra…',
+                      style: appText(size: 12, weight: FontWeight.w700, color: AppColors.panel),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          if (!_isLoading)
+            Positioned(
+              top: 6,
+              right: 6,
+              child: Material(
+                color: AppColors.ink,
+                child: InkWell(
+                  onTap: () => setState(() => _selectedImageBytes = null),
+                  child: const Padding(
+                    padding: EdgeInsets.all(6),
+                    child: Icon(Icons.close, size: 18, color: AppColors.panel),
+                  ),
+                ),
+              ),
+            ),
+          Positioned(
+            left: 6,
+            bottom: 6,
+            right: 6,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+              color: AppColors.ink.withAlpha(220),
+              child: Text(
+                _selectedImageName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: appText(size: 10, weight: FontWeight.w600, color: AppColors.panel),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    return Material(
+      color: AppColors.concrete.withAlpha(120),
+      child: InkWell(
+        onTap: () => _pickImage(ImageSource.gallery),
+        splashColor: AppColors.signal.withAlpha(60),
+        child: Container(
+          height: 200,
+          width: double.infinity,
+          decoration: BoxDecoration(border: Border.all(color: AppColors.line, width: 2)),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 54,
+                height: 54,
+                decoration: BoxDecoration(
+                  color: AppColors.panel,
+                  border: Border.all(color: AppColors.ink, width: 2),
+                ),
+                child: const Icon(Icons.center_focus_strong, size: 26, color: AppColors.ink),
+              ),
+              const SizedBox(height: 12),
+              Text('Letakkan foto sampah di sini', style: appText(size: 14, weight: FontWeight.w800)),
+              const SizedBox(height: 3),
+              Text(
+                'Ketuk untuk memilih dari galeri',
+                style: appText(size: 11, color: AppColors.inkSoft),
+              ),
+            ],
+          ),
         ),
       ),
+    );
+  }
+
+  Widget _buildSamples() {
+    final samples = <List<String>>[
+      ['Plastik', 'plastic', '🟡'],
+      ['Organik', 'biological', '🍏'],
+      ['Kardus', 'cardboard', '📦'],
+      ['Kertas', 'paper', '📄'],
+      ['Logam', 'metal', '🥫'],
+      ['Baterai', 'battery', '🔋'],
+      ['Pakaian', 'clothes', '👕'],
+      ['Sepatu', 'shoes', '👟'],
+      ['Kaca bening', 'white-glass', '🔷'],
+      ['Kaca cokelat', 'brown-glass', '🍾'],
+      ['Kaca hijau', 'green-glass', '🟢'],
+      ['Residu', 'trash', '🗑️'],
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Coba dengan contoh', style: appText(size: 11, weight: FontWeight.w800, color: AppColors.inkSoft)),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 7,
+          runSpacing: 7,
+          children: samples.map((s) {
+            final color = _materialColor(s[1]);
+            return Material(
+              color: AppColors.panel,
+              child: InkWell(
+                onTap: () => _generateSampleImage(s[0], s[1], color, s[2]),
+                splashColor: color.withAlpha(50),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+                  decoration: BoxDecoration(border: Border.all(color: AppColors.ink.withAlpha(40), width: 1.5)),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(width: 9, height: 9, color: color),
+                      const SizedBox(width: 6),
+                      Text(s[0], style: appText(size: 11, weight: FontWeight.w700)),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+      ],
+    );
+  }
+
+  Color _materialColor(String className) {
+    switch (className) {
+      case 'battery':
+        return const Color(0xFFB93B25);
+      case 'biological':
+        return const Color(0xFF2E7D4F);
+      case 'brown-glass':
+        return const Color(0xFF6B4423);
+      case 'cardboard':
+        return const Color(0xFFB4701E);
+      case 'clothes':
+        return const Color(0xFFA83E6B);
+      case 'green-glass':
+        return const Color(0xFF3B7A3B);
+      case 'metal':
+        return const Color(0xFF5E6A66);
+      case 'paper':
+        return const Color(0xFF2F6FB0);
+      case 'plastic':
+        return const Color(0xFFC98A00);
+      case 'shoes':
+        return const Color(0xFF6B4FA0);
+      case 'trash':
+        return const Color(0xFF4A4F4C);
+      case 'white-glass':
+        return const Color(0xFF1F7F7D);
+      default:
+        return AppColors.metal;
+    }
+  }
+
+  Widget _buildQuickLinks() {
+    return Row(
+      children: [
+        Expanded(
+          child: AppPanel(
+            padding: const EdgeInsets.all(14),
+            onTap: widget.onNavigateToGuide,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.menu_book_outlined, size: 24, color: AppColors.ink),
+                const SizedBox(height: 10),
+                Text('Panduan kategori', style: appText(size: 13, weight: FontWeight.w800)),
+                const SizedBox(height: 3),
+                Text(
+                  'Contoh, waktu urai, dan tips memilah',
+                  style: appText(size: 11, color: AppColors.inkSoft, height: 1.35),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: AppPanel(
+            padding: const EdgeInsets.all(14),
+            onTap: widget.onNavigateToHistory,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.history, size: 24, color: AppColors.ink),
+                const SizedBox(height: 10),
+                Text('Riwayat pemilahan', style: appText(size: 13, weight: FontWeight.w800)),
+                const SizedBox(height: 3),
+                Text(
+                  'Semua hasil klasifikasi tersimpan',
+                  style: appText(size: 11, color: AppColors.inkSoft, height: 1.35),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

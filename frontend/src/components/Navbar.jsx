@@ -1,130 +1,130 @@
 import React from 'react';
 
+const TABS = [
+  { id: 'scanner', label: 'Klasifikasi' },
+  { id: 'history', label: 'Riwayat' },
+  { id: 'classes', label: 'Kategori' },
+  { id: 'rewards', label: 'Poin' },
+];
+
 export default function Navbar({ onNavClick, activeTab, currentUser, onOpenAuth, onLogout, rewardsState }) {
+  const points = rewardsState?.points || 0;
+
   return (
-    <nav className="sticky top-0 z-50 backdrop-blur-md bg-forest-dark/90 border-b border-forest-border shadow-lg">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16">
-          {/* Brand Logo */}
-          <div 
-            className="flex items-center space-x-3 cursor-pointer select-none group" 
+    <nav className="sticky top-0 z-50 border-b-2 border-ink bg-concrete/95 backdrop-blur-sm">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+        <div className="flex h-16 items-center gap-3">
+          {/* Brand */}
+          <button
+            type="button"
             onClick={() => onNavClick('scanner')}
+            className="flex shrink-0 items-center gap-2.5 focus-on-dark"
+            aria-label="WasteAI, kembali ke klasifikasi"
           >
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-eco-500 to-teal-400 flex items-center justify-center shadow-lg shadow-eco-500/25 group-hover:scale-105 transition-transform">
-              <svg className="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M7 19H4.815a1.83 1.83 0 0 1-1.57-.881 1.785 1.785 0 0 1-.004-1.784L7.196 9.5"></path>
-                <path d="M11 19h8.2a1.8 1.8 0 0 0 1.58-2.67l-3.9-6.73"></path>
-                <path d="m14 8-1.5-2.6a1.8 1.8 0 0 0-3.1 0L7.5 8"></path>
-                <path d="m20 12-2 3.5"></path>
-                <path d="m4 12 2-3.5"></path>
-                <path d="m14 19 2-3.5"></path>
+            <span className="grid h-9 w-9 place-items-center border-2 border-ink bg-ink text-signal">
+              <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M7 19H4.815a1.83 1.83 0 0 1-1.57-.881 1.785 1.785 0 0 1-.004-1.784L7.196 9.5" />
+                <path d="M11 19h8.2a1.8 1.8 0 0 0 1.58-2.67l-3.9-6.73" />
+                <path d="m14 8-1.5-2.6a1.8 1.8 0 0 0-3.1 0L7.5 8" />
+                <path d="m20 12-2 3.5" />
+                <path d="m4 12 2-3.5" />
+                <path d="m14 19 2-3.5" />
               </svg>
-            </div>
-            <div>
-              <span className="text-xl font-bold tracking-tight text-white">
-                Waste<span className="text-eco-400">AI</span>
-              </span>
-            </div>
-          </div>
+            </span>
+            <span className="archivo-expanded text-lg font-extrabold tracking-tight">WASTEAI</span>
+          </button>
 
-          {/* Navigation & User Auth Controls */}
-          <div className="flex items-center space-x-2 sm:space-x-3">
-            {/* Nav Tabs */}
-            <button
-              onClick={() => onNavClick('scanner')}
-              className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors ${
-                activeTab === 'scanner'
-                  ? 'bg-eco-600/30 text-eco-300 border border-eco-500/30 font-semibold'
-                  : 'text-slate-300 hover:text-white hover:bg-forest-card'
-              }`}
-            >
-              Klasifikasi
-            </button>
-            <button
-              onClick={() => onNavClick('history')}
-              className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors ${
-                activeTab === 'history'
-                  ? 'bg-eco-600/30 text-eco-300 border border-eco-500/30 font-semibold'
-                  : 'text-slate-300 hover:text-white hover:bg-forest-card'
-              }`}
-            >
-              Riwayat
-            </button>
-            <button
-              onClick={() => onNavClick('classes')}
-              className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors ${
-                activeTab === 'classes'
-                  ? 'bg-eco-600/30 text-eco-300 border border-eco-500/30 font-semibold'
-                  : 'text-slate-300 hover:text-white hover:bg-forest-card'
-              }`}
-            >
-              6 Kategori
-            </button>
-            <button
-              onClick={() => onNavClick('rewards')}
-              className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors relative ${
-                activeTab === 'rewards'
-                  ? 'bg-amber-600/25 text-amber-300 border border-amber-500/30 font-semibold'
-                  : 'text-slate-300 hover:text-white hover:bg-forest-card'
-              }`}
-            >
-              <span className="hidden sm:inline">🎁 Rewards</span>
-              <span className="sm:hidden">🎁</span>
-              {rewardsState && rewardsState.points > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 px-1 py-0.5 rounded-full bg-amber-500 text-black text-[10px] font-black leading-none min-w-[18px] text-center border border-amber-300">
-                  {rewardsState.points > 999 ? '999+' : rewardsState.points}
-                </span>
-              )}
-            </button>
-
-            {/* Points Pill (desktop) */}
-            {rewardsState && (
-              <div className="hidden lg:flex items-center space-x-1 px-2.5 py-1 rounded-full bg-gradient-to-r from-amber-500/20 to-orange-500/20 border border-amber-600/30 text-amber-300 text-xs font-mono font-bold">
-                <span>⭐</span>
-                <span>{rewardsState.points.toLocaleString('id-ID')}</span>
-                <span className="text-amber-400/60 font-normal">poin</span>
-              </div>
-            )}
-
-            {/* User Auth Section */}
-            <div className="pl-2 border-l border-forest-border flex items-center space-x-2">
-              {currentUser ? (
-                <div className="flex items-center space-x-2">
-                  <div className="flex items-center space-x-1.5 px-2.5 py-1 rounded-lg bg-eco-950/60 border border-eco-700/40 text-eco-300 text-xs">
-                    <span className="w-5 h-5 rounded-full bg-eco-500/20 text-eco-400 flex items-center justify-center font-bold text-[10px]">
-                      {(currentUser.full_name || currentUser.username).charAt(0).toUpperCase()}
-                    </span>
-                    <span className="max-w-[100px] truncate font-medium">
-                      {currentUser.full_name || currentUser.username}
-                    </span>
-                  </div>
-                  <button
-                    onClick={onLogout}
-                    title="Keluar akun"
-                    className="p-1.5 rounded-lg text-xs text-slate-400 hover:text-red-300 hover:bg-red-950/40 border border-transparent hover:border-red-800/40 transition-colors flex items-center space-x-1"
-                  >
-                    <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-                      <polyline points="16 17 21 12 16 7"></polyline>
-                      <line x1="21" y1="12" x2="9" y2="12"></line>
-                    </svg>
-                    <span className="hidden sm:inline">Keluar</span>
-                  </button>
-                </div>
-              ) : (
+          {/* Desktop tabs */}
+          <div className="ml-2 hidden h-16 items-center md:flex">
+            {TABS.map((tab) => {
+              const active = activeTab === tab.id;
+              return (
                 <button
-                  onClick={onOpenAuth}
-                  className="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-gradient-to-r from-eco-600 to-emerald-600 hover:from-eco-500 hover:to-emerald-500 text-white shadow-md shadow-eco-600/20 transition-all flex items-center space-x-1.5"
+                  key={tab.id}
+                  type="button"
+                  onClick={() => onNavClick(tab.id)}
+                  aria-current={active ? 'page' : undefined}
+                  className={`flex h-16 items-center border-b-2 px-3 text-sm font-semibold transition-colors ${
+                    active
+                      ? 'border-ink text-ink'
+                      : 'border-transparent text-ink-soft hover:text-ink'
+                  }`}
                 >
-                  <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path>
-                    <circle cx="12" cy="7" r="4"></circle>
-                  </svg>
-                  <span>Masuk</span>
+                  {tab.label}
                 </button>
-              )}
-            </div>
+              );
+            })}
           </div>
+
+          <div className="ml-auto flex items-center gap-2">
+            {/* Points pill */}
+            <div className="hidden items-center gap-1.5 border-2 border-ink bg-signal px-2.5 py-1 sm:flex">
+              <span className="h-2 w-2 bg-ink" aria-hidden="true" />
+              <span className="text-sm font-extrabold tabular-nums">{points.toLocaleString('id-ID')}</span>
+              <span className="text-micro font-semibold text-ink/70">poin</span>
+            </div>
+
+            {currentUser ? (
+              <div className="flex items-center gap-1.5">
+                <span className="flex items-center gap-1.5 border-2 border-ink bg-panel px-2 py-1">
+                  <span className="grid h-5 w-5 place-items-center bg-ink text-micro font-extrabold text-panel">
+                    {(currentUser.full_name || currentUser.username).charAt(0).toUpperCase()}
+                  </span>
+                  <span className="max-w-[90px] truncate text-small font-semibold">
+                    {currentUser.full_name || currentUser.username}
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  onClick={onLogout}
+                  title="Keluar akun"
+                  className="flex items-center gap-1 border-2 border-transparent px-2 py-1.5 text-small font-semibold text-ink-soft transition-colors hover:border-ink hover:text-brick"
+                >
+                  <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                    <polyline points="16 17 21 12 16 7" />
+                    <line x1="21" y1="12" x2="9" y2="12" />
+                  </svg>
+                  <span className="hidden sm:inline">Keluar</span>
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={onOpenAuth}
+                className="border-2 border-ink bg-ink px-3.5 py-1.5 text-small font-bold text-panel transition-colors hover:bg-ink-soft focus-on-dark"
+              >
+                Masuk
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Mobile tabs */}
+        <div className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-2 no-scrollbar md:hidden">
+          {TABS.map((tab) => {
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => onNavClick(tab.id)}
+                aria-current={active ? 'page' : undefined}
+                className={`relative shrink-0 border-2 px-3 py-1.5 text-small font-semibold transition-colors ${
+                  active
+                    ? 'border-ink bg-ink text-panel'
+                    : 'border-ink/20 bg-panel text-ink-soft'
+                }`}
+              >
+                {tab.label}
+                {tab.id === 'rewards' && points > 0 && (
+                  <span className="ml-1.5 inline-block bg-signal px-1 text-micro font-extrabold text-ink tabular-nums">
+                    {points > 999 ? '999+' : points}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
       </div>
     </nav>

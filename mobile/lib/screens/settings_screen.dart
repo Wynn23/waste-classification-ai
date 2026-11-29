@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 import '../services/storage_service.dart';
-import '../widgets/glass_card.dart';
+import '../theme/app_theme.dart';
 import 'auth_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -35,6 +35,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _loadSettings() async {
     final url = await StorageService.getBaseUrl();
     final profile = await StorageService.getUserProfile();
+    if (!mounted) return;
     setState(() {
       _urlController.text = url;
       _userProfile = profile;
@@ -57,14 +58,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
     await StorageService.setBaseUrl(_urlController.text.trim());
     final res = await ApiService.checkHealth();
 
+    if (!mounted) return;
     setState(() {
       _isTesting = false;
       _isTestSuccess = res['online'] == true;
-      if (_isTestSuccess) {
-        _testResult = '✅ Terhubung ke FastAPI (${res['message']})';
-      } else {
-        _testResult = '❌ Gagal terhubung: ${res['message']}';
-      }
+      _testResult = _isTestSuccess
+          ? 'Terhubung ke FastAPI (${res['message']})'
+          : 'Gagal terhubung: ${res['message']}';
     });
 
     widget.onStateChange();
@@ -83,236 +83,233 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const primaryColor = Color(0xFF059669);
+    final canPop = Navigator.of(context).canPop();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
-      appBar: AppBar(
-        title: const Text(
-          'Pengaturan & Server',
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-        ),
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF0F172A),
-        elevation: 0,
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16.0),
-        children: [
-          // Account Status Card
-          GlassCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: primaryColor.withAlpha(20),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(Icons.person, color: primaryColor),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _userProfile != null
-                                ? (_userProfile!['full_name'] ?? _userProfile!['username']!)
-                                : 'Tamu (Belum Masuk)',
-                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                          ),
-                          Text(
-                            _userProfile != null
-                                ? '@${_userProfile!['username']} (${_userProfile!['email']})'
-                                : 'Riwayat dicatat sebagai mode publik',
-                            style: const TextStyle(color: Color(0xFF64748B), fontSize: 12),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                if (_userProfile != null)
-                  OutlinedButton.icon(
-                    onPressed: _logout,
-                    icon: const Icon(Icons.logout, size: 18, color: Color(0xFFEF4444)),
-                    label: const Text('Keluar dari Akun', style: TextStyle(color: Color(0xFFEF4444))),
-                    style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: Color(0xFFFCA5A5)),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                    ),
-                  )
-                else
-                  ElevatedButton.icon(
-                    onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => AuthScreen(
-                            onAuthSuccess: () {
-                              _loadSettings();
-                              widget.onStateChange();
-                            },
-                          ),
+      backgroundColor: AppColors.concrete,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            Container(
+              padding: EdgeInsets.fromLTRB(canPop ? 4 : 16, 8, 16, 12),
+              decoration: const BoxDecoration(
+                border: Border(bottom: BorderSide(color: AppColors.ink, width: 2)),
+              ),
+              child: Row(
+                children: [
+                  if (canPop)
+                    IconButton(
+                      onPressed: () => Navigator.pop(context),
+                      icon: const Icon(Icons.arrow_back, size: 22),
+                      tooltip: 'Kembali',
+                    )
+                  else
+                    const SizedBox(width: 4),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Pengaturan', style: appText(size: 22, weight: FontWeight.w800, letterSpacing: -0.5)),
+                        const SizedBox(height: 3),
+                        Text(
+                          'Akun, server, dan info aplikasi',
+                          style: appText(size: 11, color: AppColors.inkSoft),
                         ),
-                      );
-                    },
-                    icon: const Icon(Icons.login, size: 18),
-                    label: const Text('Masuk / Daftar Akun'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: primaryColor,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // Server Connection Card
-          GlassCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Row(
-                  children: [
-                    Icon(Icons.dns_outlined, color: primaryColor),
-                    SizedBox(width: 8),
-                    Text(
-                      'Alamat IP Backend Server',
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Tentukan URL server FastAPI tempat model AI dijalankan:',
-                  style: TextStyle(color: Color(0xFF64748B), fontSize: 13),
-                ),
-                const SizedBox(height: 12),
-
-                TextField(
-                  controller: _urlController,
-                  decoration: InputDecoration(
-                    labelText: 'Backend Base URL',
-                    hintText: 'http://10.0.2.2:8000',
-                    filled: true,
-                    fillColor: const Color(0xFFF1F5F9),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-
-                // Preset Buttons
-                const Text(
-                  'Preset Cepat:',
-                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: Color(0xFF475569)),
-                ),
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    ActionChip(
-                      label: const Text('Android Emulator (10.0.2.2)', style: TextStyle(fontSize: 11)),
-                      onPressed: () => _saveUrl('http://10.0.2.2:8000'),
-                    ),
-                    ActionChip(
-                      label: const Text('Localhost (127.0.0.1)', style: TextStyle(fontSize: 11)),
-                      onPressed: () => _saveUrl('http://127.0.0.1:8000'),
-                    ),
-                    ActionChip(
-                      label: const Text('Wi-Fi LAN (192.168.1.100)', style: TextStyle(fontSize: 11)),
-                      onPressed: () => _saveUrl('http://192.168.1.100:8000'),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-
-                // Test Connection Button
-                Row(
-                  children: [
-                    Expanded(
-                      child: ElevatedButton.icon(
-                        onPressed: _isTesting ? null : _testConnection,
-                        icon: _isTesting
-                            ? const SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
-                              )
-                            : const Icon(Icons.wifi_tethering, size: 18),
-                        label: const Text('Uji Koneksi Server'),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: primaryColor,
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-
-                if (_testResult != null) ...[
-                  const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: _isTestSuccess ? const Color(0xFFECFDF5) : const Color(0xFFFEF2F2),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: _isTestSuccess ? const Color(0xFFA7F3D0) : const Color(0xFFFCA5A5),
-                      ),
-                    ),
-                    child: Text(
-                      _testResult!,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: _isTestSuccess ? const Color(0xFF047857) : const Color(0xFFB91C1C),
-                      ),
+                      ],
                     ),
                   ),
                 ],
-              ],
+              ),
             ),
-          ),
-          const SizedBox(height: 16),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                children: [
+                  _buildAccountPanel(),
+                  const SizedBox(height: 14),
+                  _buildServerPanel(),
+                  const SizedBox(height: 14),
+                  _buildAboutPanel(),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
-          // App Info
-          GlassCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Tentang WasteAI Mobile',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+  Widget _buildAccountPanel() {
+    final name = _userProfile != null
+        ? (_userProfile!['full_name'] ?? _userProfile!['username']!)
+        : 'Tamu';
+    final subtitle = _userProfile != null
+        ? '@${_userProfile!['username']}'
+        : 'Riwayat dicatat sebagai mode publik';
+
+    return AppPanel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                color: AppColors.ink,
+                alignment: Alignment.center,
+                child: Text(
+                  name.isNotEmpty ? name.substring(0, 1).toUpperCase() : '?',
+                  style: appText(size: 18, weight: FontWeight.w800, color: AppColors.panel),
                 ),
-                const SizedBox(height: 8),
-                const Text(
-                  'WasteAI Mobile menghubungkan kamera smartphone dengan model Deep Learning TensorFlow/Keras untuk klasifikasi 6 jenis sampah secara real-time demi kelestarian lingkungan.',
-                  style: TextStyle(fontSize: 12, color: Color(0xFF64748B), height: 1.4),
-                ),
-                const SizedBox(height: 10),
-                const Divider(),
-                const SizedBox(height: 6),
-                const Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Versi Aplikasi', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
-                    Text('v1.0.0 (Semester 7 Tubes)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                    Text(name, style: appText(size: 15, weight: FontWeight.w800)),
+                    const SizedBox(height: 2),
+                    Text(subtitle, style: appText(size: 11, color: AppColors.inkSoft)),
                   ],
                 ),
-              ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          if (_userProfile != null)
+            AppSecondaryButton(
+              label: 'Keluar dari akun',
+              icon: Icons.logout,
+              foreground: AppColors.brick,
+              onPressed: _logout,
+            )
+          else
+            AppPrimaryButton(
+              label: 'Masuk atau daftar',
+              icon: Icons.login,
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => AuthScreen(
+                      onAuthSuccess: () {
+                        _loadSettings();
+                        widget.onStateChange();
+                      },
+                    ),
+                  ),
+                );
+              },
             ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildServerPanel() {
+    return AppPanel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Alamat backend', style: appText(size: 15, weight: FontWeight.w800)),
+          const SizedBox(height: 4),
+          Text(
+            'Tentukan URL server FastAPI tempat model AI dijalankan.',
+            style: appText(size: 11, color: AppColors.inkSoft, height: 1.4),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _urlController,
+            style: appText(size: 13),
+            keyboardType: TextInputType.url,
+            decoration: const InputDecoration(
+              labelText: 'Base URL',
+              hintText: 'http://10.0.2.2:8000',
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text('Preset cepat', style: appText(size: 10, weight: FontWeight.w800, color: AppColors.inkSoft)),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 7,
+            runSpacing: 7,
+            children: [
+              _presetChip('Emulator Android', 'http://10.0.2.2:8000'),
+              _presetChip('Localhost', 'http://127.0.0.1:8000'),
+              _presetChip('Wi-Fi LAN', 'http://192.168.1.100:8000'),
+            ],
+          ),
+          const SizedBox(height: 14),
+          AppPrimaryButton(
+            label: 'Uji koneksi server',
+            icon: Icons.wifi_tethering,
+            loading: _isTesting,
+            onPressed: _isTesting ? null : _testConnection,
+          ),
+          if (_testResult != null) ...[
+            const SizedBox(height: 10),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: AppColors.panel,
+                border: Border.all(
+                  color: _isTestSuccess ? AppColors.organic : AppColors.brick,
+                  width: 2,
+                ),
+              ),
+              child: Text(
+                _testResult!,
+                style: appText(
+                  size: 11,
+                  weight: FontWeight.w700,
+                  color: _isTestSuccess ? AppColors.organic : AppColors.brick,
+                  height: 1.4,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _presetChip(String label, String url) {
+    return Material(
+      color: AppColors.panel,
+      child: InkWell(
+        onTap: () => _saveUrl(url),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+          decoration: BoxDecoration(border: Border.all(color: AppColors.ink, width: 1.5)),
+          child: Text(label, style: appText(size: 10, weight: FontWeight.w700)),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAboutPanel() {
+    return AppPanel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Tentang WasteAI', style: appText(size: 15, weight: FontWeight.w800)),
+          const SizedBox(height: 6),
+          Text(
+            'WasteAI menghubungkan kamera ponsel dengan model deep learning TensorFlow/Keras untuk mengenali dua belas kategori sampah secara real-time.',
+            style: appText(size: 11, color: AppColors.inkSoft, height: 1.5),
+          ),
+          const SizedBox(height: 12),
+          const Divider(),
+          const SizedBox(height: 10),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('Versi aplikasi', style: appText(size: 11, color: AppColors.inkSoft)),
+              Text('v1.0.0', style: appText(size: 11, weight: FontWeight.w800)),
+            ],
           ),
         ],
       ),

@@ -1,202 +1,145 @@
 import React from 'react';
 
-// Pemetaan warna dan ikon kelas sampah
-const CLASS_THEMES = {
-  Organic: {
-    badge: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
-    bar: 'from-emerald-600 to-teal-400',
-    icon: '🟢',
-    bgLight: 'bg-emerald-950/30'
-  },
-  Plastic: {
-    badge: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
-    bar: 'from-amber-500 to-yellow-400',
-    icon: '🟡',
-    bgLight: 'bg-amber-950/30'
-  },
-  Paper: {
-    badge: 'bg-blue-500/20 text-blue-300 border-blue-500/40',
-    bar: 'from-blue-600 to-sky-400',
-    icon: '🔵',
-    bgLight: 'bg-blue-950/30'
-  },
-  Cardboard: {
-    badge: 'bg-orange-500/20 text-orange-300 border-orange-500/40',
-    bar: 'from-orange-600 to-amber-500',
-    icon: '📦',
-    bgLight: 'bg-orange-950/30'
-  },
-  Metal: {
-    badge: 'bg-slate-400/20 text-slate-300 border-slate-400/40',
-    bar: 'from-slate-500 to-zinc-400',
-    icon: '🥫',
-    bgLight: 'bg-slate-900/40'
-  },
-  Glass: {
-    badge: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40',
-    bar: 'from-cyan-600 to-teal-400',
-    icon: '🔷',
-    bgLight: 'bg-cyan-950/30'
-  }
+// Nama, warna material, dan warna teks kontras untuk 12 kategori
+const THEME = {
+  battery: { name: 'Baterai & Limbah B3', swatch: '#B93B25', on: '#FBFBF7' },
+  biological: { name: 'Organik & Sisa Makanan', swatch: '#2E7D4F', on: '#FBFBF7' },
+  'brown-glass': { name: 'Kaca Cokelat', swatch: '#6B4423', on: '#FBFBF7' },
+  cardboard: { name: 'Kardus & Karton', swatch: '#B4701E', on: '#FBFBF7' },
+  clothes: { name: 'Pakaian & Tekstil', swatch: '#A83E6B', on: '#FBFBF7' },
+  'green-glass': { name: 'Kaca Hijau', swatch: '#3B7A3B', on: '#FBFBF7' },
+  metal: { name: 'Kaleng & Logam', swatch: '#5E6A66', on: '#FBFBF7' },
+  paper: { name: 'Kertas', swatch: '#2F6FB0', on: '#FBFBF7' },
+  plastic: { name: 'Plastik', swatch: '#C98A00', on: '#17231E' },
+  shoes: { name: 'Sepatu & Alas Kaki', swatch: '#6B4FA0', on: '#FBFBF7' },
+  trash: { name: 'Residu & Campuran', swatch: '#4A4F4C', on: '#FBFBF7' },
+  'white-glass': { name: 'Kaca Bening', swatch: '#1F7F7D', on: '#FBFBF7' },
+  // Fallback kelas lama
+  Organic: { name: 'Organik', swatch: '#2E7D4F', on: '#FBFBF7' },
+  Plastic: { name: 'Plastik', swatch: '#C98A00', on: '#17231E' },
+  Paper: { name: 'Kertas', swatch: '#2F6FB0', on: '#FBFBF7' },
+  Cardboard: { name: 'Kardus', swatch: '#B4701E', on: '#FBFBF7' },
+  Metal: { name: 'Logam', swatch: '#5E6A66', on: '#FBFBF7' },
+  Glass: { name: 'Kaca', swatch: '#1F7F7D', on: '#FBFBF7' },
 };
+
+const FALLBACK = { name: 'Material', swatch: '#5E6A66', on: '#FBFBF7' };
 
 export default function PredictionResult({ result }) {
   if (!result) return null;
 
   const { predicted_class, confidence, confidence_percentage, all_predictions, details, timestamp } = result;
-  const theme = CLASS_THEMES[predicted_class] || {
-    badge: 'bg-eco-500/20 text-eco-300 border-eco-500/40',
-    bar: 'from-eco-600 to-teal-400',
-    icon: '♻️',
-    bgLight: 'bg-eco-950/30'
-  };
-
+  const theme = THEME[predicted_class] || FALLBACK;
   const confidenceNum = Math.round(confidence * 100);
 
   return (
-    <div className="bg-forest-card/90 border border-forest-border rounded-2xl p-6 sm:p-8 backdrop-blur-xl shadow-2xl space-y-6">
-      {/* Header Result */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-forest-border">
-        <div>
-          <span className="text-xs font-mono uppercase tracking-wider text-slate-400">
-            Hasil Klasifikasi AI
-          </span>
-          <div className="flex items-center space-x-3 mt-1">
-            <span className="text-3xl">{details?.bin_icon || theme.icon}</span>
-            <h3 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-              Sampah {predicted_class}
-            </h3>
-            <span className={`text-xs px-2.5 py-1 rounded-full font-semibold border ${theme.badge}`}>
-              {predicted_class}
-            </span>
-          </div>
+    <article className="animate-resultIn border-2 border-ink bg-panel">
+      {/* Header band, diwarnai sesuai material */}
+      <header
+        className="flex flex-col justify-between gap-4 border-b-2 border-ink p-5 sm:flex-row sm:items-start sm:p-6"
+        style={{ backgroundColor: theme.swatch, color: theme.on }}
+      >
+        <div className="min-w-0">
+          <h2 className="text-h2 font-extrabold">{theme.name}</h2>
+          <p className="mt-1 text-small font-semibold opacity-90">
+            Kelas model: {predicted_class}
+          </p>
         </div>
-
-        {/* Confidence Percentage Badge */}
-        <div className="flex sm:flex-col items-baseline sm:items-end justify-between sm:justify-center">
-          <span className="text-3xl sm:text-4xl font-black font-mono text-eco-400">
+        <div className="shrink-0 sm:text-right">
+          <span className="block text-5xl font-extrabold leading-none tabular-nums">
             {confidence_percentage}
           </span>
-          <span className="text-xs text-slate-400 uppercase tracking-wider">
-            Tingkat Keyakinan
-          </span>
+          <span className="mt-1 block text-micro font-bold opacity-80">keyakinan model</span>
         </div>
-      </div>
+      </header>
 
-      {/* Confidence Progress Bar */}
-      <div>
-        <div className="flex justify-between text-xs font-mono text-slate-400 mb-1.5">
-          <span>Confidence Score</span>
-          <span className="text-eco-300 font-bold">{confidenceNum}%</span>
-        </div>
-        <div className="w-full h-3.5 bg-forest-dark rounded-full overflow-hidden p-0.5 border border-forest-border">
-          <div
-            className={`h-full rounded-full bg-gradient-to-r ${theme.bar} transition-all duration-700 ease-out`}
-            style={{ width: `${confidenceNum}%` }}
-          />
-        </div>
-      </div>
-
-      {/* Recommended Bin & Environmental Impact Card */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {/* Recommended Bin */}
-        <div className="p-4 rounded-xl border border-forest-border bg-forest-dark/60 flex items-start space-x-3.5">
-          <div className="text-2xl p-2 rounded-lg bg-black/40">
-            {details?.bin_icon || '🗑️'}
+      <div className="space-y-5 p-5 sm:p-6">
+        {/* Bin + impact */}
+        <div className="flex flex-col gap-3 border-2 border-ink/15 p-3.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <span
+              className="h-8 w-8 shrink-0 border-2 border-ink"
+              style={{ backgroundColor: details?.bin_color || theme.swatch }}
+              aria-hidden="true"
+            />
+            <div>
+              <p className="text-micro font-bold text-ink-soft">Buang ke wadah</p>
+              <p className="text-sm font-extrabold leading-tight">
+                {details?.bin_name || 'Wadah sesuai kategori material'}
+              </p>
+            </div>
           </div>
-          <div>
-            <span className="text-xs uppercase text-slate-400 font-semibold tracking-wider">
-              Wadah Tempat Sampah
-            </span>
-            <h4 className="text-sm font-bold text-white mt-0.5">
-              {details?.bin_name || 'Tempat Sampah Sesuai Kategori'}
-            </h4>
-            <p className="text-xs text-slate-400 mt-1">
-              Pilah sampah ke wadah ini agar mudah didaur ulang oleh petugas kebersihan.
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="border-2 border-ink/15 p-3.5">
+            <p className="text-micro font-bold text-ink-soft">Terurai alami dalam</p>
+            <p className="mt-1 text-xl font-extrabold leading-tight">
+              {details?.degradation_time || 'Bervariasi'}
+            </p>
+          </div>
+          <div className="border-2 border-ink/15 p-3.5">
+            <p className="text-micro font-bold text-ink-soft">Dampak jika dipilah</p>
+            <p className="mt-1 text-sm font-bold leading-snug">
+              {details?.carbon_impact || 'Mengurangi tumpukan sampah di TPA'}
             </p>
           </div>
         </div>
 
-        {/* Carbon & Degradation Impact */}
-        <div className="p-4 rounded-xl border border-forest-border bg-forest-dark/60 flex items-start space-x-3.5">
-          <div className="text-2xl p-2 rounded-lg bg-black/40">
-            🌱
-          </div>
+        {/* Tips, ditampilkan sebagai urutan langkah */}
+        {details?.recycling_tips && (
           <div>
-            <span className="text-xs uppercase text-slate-400 font-semibold tracking-wider">
-              Dampak Lingkungan
-            </span>
-            <div className="text-xs text-emerald-400 font-mono font-semibold mt-0.5">
-              {details?.carbon_impact || 'Mengurangi akumulasi sampah TPA'}
-            </div>
-            <div className="text-xs text-slate-400 mt-1">
-              Waktu terurai alami: <strong className="text-slate-200">{details?.degradation_time || 'Bervariasi'}</strong>
+            <h3 className="text-sm font-extrabold">Langkah penanganan</h3>
+            <ol className="mt-2 space-y-2">
+              {details.recycling_tips.map((tip, idx) => (
+                <li key={idx} className="flex gap-2.5 text-small">
+                  <span className="grid h-5 w-5 shrink-0 place-items-center bg-signal text-micro font-extrabold tabular-nums text-ink">
+                    {idx + 1}
+                  </span>
+                  <span className="text-ink">{tip}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
+
+        {/* Distribution */}
+        {all_predictions && all_predictions.length > 0 && (
+          <div className="border-t-2 border-ink/15 pt-4">
+            <h3 className="text-sm font-extrabold">Peluang tiap kategori</h3>
+            <div className="mt-3 space-y-2">
+              {all_predictions.map((item) => {
+                const isTop = item.class_name === predicted_class;
+                const itemTheme = THEME[item.class_name] || FALLBACK;
+                return (
+                  <div key={item.class_name} className="flex items-center gap-3 text-small">
+                    <span className={`w-24 shrink-0 truncate tabular-nums ${isTop ? 'font-extrabold' : 'text-ink-soft'}`}>
+                      {item.class_name}
+                    </span>
+                    <span className="h-2.5 flex-1 overflow-hidden border border-ink/15 bg-concrete-2">
+                      <span
+                        className="block h-full"
+                        style={{
+                          width: `${Math.max(item.percentage, 1)}%`,
+                          backgroundColor: isTop ? itemTheme.swatch : 'rgba(23,35,30,0.22)',
+                        }}
+                      />
+                    </span>
+                    <span className={`w-14 shrink-0 text-right tabular-nums ${isTop ? 'font-extrabold' : 'text-ink-soft'}`}>
+                      {item.percentage}%
+                    </span>
+                  </div>
+                );
+              })}
             </div>
           </div>
+        )}
+
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t-2 border-ink/15 pt-3 text-micro font-semibold text-ink-soft">
+          <span>Skor keyakinan: {confidenceNum}%</span>
+          {timestamp && <span className="tabular-nums">Waktu inferensi {timestamp}</span>}
         </div>
       </div>
-
-      {/* Actionable Recycling Guidelines */}
-      {details?.recycling_tips && (
-        <div className="p-4 rounded-xl border border-forest-border bg-forest-dark/40">
-          <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2 flex items-center space-x-2">
-            <svg className="w-4 h-4 text-eco-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-            <span>Langkah Penanganan yang Dianjurkan:</span>
-          </h4>
-          <ul className="space-y-1.5">
-            {details.recycling_tips.map((tip, idx) => (
-              <li key={idx} className="text-xs sm:text-sm text-slate-300 flex items-start space-x-2">
-                <span className="w-4 h-4 rounded-full bg-eco-900/80 text-eco-300 text-xs font-bold flex items-center justify-center flex-shrink-0 mt-0.5">
-                  {idx + 1}
-                </span>
-                <span>{tip}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {/* All Classes Probability Breakdown */}
-      {all_predictions && all_predictions.length > 0 && (
-        <div className="pt-4 border-t border-forest-border">
-          <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">
-            Distribusi Probabilitas Model (Semua Kelas):
-          </h4>
-          <div className="space-y-2.5">
-            {all_predictions.map((item) => {
-              const isTop = item.class_name === predicted_class;
-              return (
-                <div key={item.class_name} className="flex items-center space-x-3 text-xs sm:text-sm">
-                  <span className={`w-24 font-mono font-medium truncate ${
-                    isTop ? 'text-white font-bold' : 'text-slate-400'
-                  }`}>
-                    {item.class_name}
-                  </span>
-                  <div className="flex-1 h-2 bg-forest-dark rounded-full overflow-hidden border border-forest-border/60">
-                    <div
-                      className={`h-full rounded-full transition-all duration-500 ${
-                        isTop ? 'bg-eco-400' : 'bg-slate-600'
-                      }`}
-                      style={{ width: `${Math.max(item.percentage, 1)}%` }}
-                    />
-                  </div>
-                  <span className={`w-14 text-right font-mono ${
-                    isTop ? 'text-eco-400 font-bold' : 'text-slate-500'
-                  }`}>
-                    {item.percentage}%
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {timestamp && (
-        <div className="text-right text-[11px] font-mono text-slate-500">
-          Waktu inferensi: {timestamp}
-        </div>
-      )}
-    </div>
+    </article>
   );
 }

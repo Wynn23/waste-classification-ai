@@ -43,19 +43,64 @@ env_model_path = os.getenv("MODEL_PATH", str(DEFAULT_MODEL_PATH))
 MODEL_PATH = Path(env_model_path) if Path(env_model_path).is_absolute() else BASE_DIR / env_model_path
 TARGET_IMAGE_SIZE = (224, 224)  # Ukuran input umum (MobileNet, ResNet, VGG, CNN kustom)
 
-# Daftar Kelas Sampah Default (Sesuai urutan folder TrashNet: cardboard, glass, metal, paper, plastic, trash)
+# Daftar 12 Kelas Sampah Sesuai Urutan Folder Dataset Garbage Classification (Alfabetis Keras)
 WASTE_CLASSES: List[str] = [
-    "Cardboard",
-    "Glass",
-    "Metal",
-    "Paper",
-    "Plastic",
-    "Trash"
+    "battery",
+    "biological",
+    "brown-glass",
+    "cardboard",
+    "clothes",
+    "green-glass",
+    "metal",
+    "paper",
+    "plastic",
+    "shoes",
+    "trash",
+    "white-glass"
 ]
 
-# Informasi Edukasi & Rekomendasi Pemilahan per Kelas
+# Informasi Edukasi & Rekomendasi Pemilahan per 12 Kelas
 WASTE_METADATA: Dict[str, Dict[str, Any]] = {
-    "Cardboard": {
+    "battery": {
+        "bin_color": "#ef4444",
+        "bin_name": "Wadah B3 / Limbah Berbahaya (Merah)",
+        "bin_icon": "🔋",
+        "degradation_time": "100+ Tahun (Logam Berat Beracun)",
+        "is_recyclable": True,
+        "carbon_impact": "Mencegah pencemaran timbal & asam ke air tanah",
+        "recycling_tips": [
+            "Jangan campur dengan sampah rumah tangga umum.",
+            "Tutup kutub baterai dengan selotip agar tidak memicu korsleting/api.",
+            "Setorkan ke dropbox e-waste atau bank sampah khusus limbah B3."
+        ]
+    },
+    "biological": {
+        "bin_color": "#10b981",
+        "bin_name": "Tempat Sampah Organik / Biologis (Hijau)",
+        "bin_icon": "🍏",
+        "degradation_time": "2 - 4 Minggu",
+        "is_recyclable": False,
+        "carbon_impact": "0.45 kg gas metana (CO₂ eq) dicegah per kg",
+        "recycling_tips": [
+            "Pisahkan dari plastik kemasan, staples, atau kawat.",
+            "Sangat baik diolah menjadi kompos rumah tangga atau cairan Eco-Enzyme.",
+            "Tiriskan sisa kuah/cairan sebelum dibuang agar tidak bau."
+        ]
+    },
+    "brown-glass": {
+        "bin_color": "#78350f",
+        "bin_name": "Wadah Kaca Cokelat (Amber Glass)",
+        "bin_icon": "🍾",
+        "degradation_time": "1 Juta+ Tahun (Tidak terurai alami)",
+        "is_recyclable": True,
+        "carbon_impact": "0.25 kg CO₂ dihemat per botol",
+        "recycling_tips": [
+            "Bilas bersih sisa cairan minuman atau sirup.",
+            "Lepas tutup logam atau plastik sebelum disetorkan.",
+            "Kaca cokelat melindungi isi dari sinar UV dan dapat dilebur 100%."
+        ]
+    },
+    "cardboard": {
         "bin_color": "#d97706",
         "bin_name": "Wadah Kertas / Karton (Cokelat/Biru)",
         "bin_icon": "📦",
@@ -68,20 +113,33 @@ WASTE_METADATA: Dict[str, Dict[str, Any]] = {
             "Pipihkan kardus untuk menghemat ruang sebelum diserahkan ke bank sampah."
         ]
     },
-    "Glass": {
-        "bin_color": "#06b6d4",
-        "bin_name": "Wadah Kaca & Pecah Belah (Cyan / Abu-abu)",
-        "bin_icon": "🔷",
+    "clothes": {
+        "bin_color": "#ec4899",
+        "bin_name": "Wadah Tekstil & Pakaian Bekas (Drop-Box Tekstil)",
+        "bin_icon": "👕",
+        "degradation_time": "20 - 200 Tahun (Bahan Sintetis)",
+        "is_recyclable": True,
+        "carbon_impact": "3.6 kg CO₂ dihemat per kg pakaian daur ulang",
+        "recycling_tips": [
+            "Jika masih layak pakai, prioritaskan untuk didonasikan.",
+            "Pakaian rusak dapat dijadikan kain lap perca atau bahan isolator industri.",
+            "Pisahkan kancing logam dan resleting sebelum didaur ulang seratnya."
+        ]
+    },
+    "green-glass": {
+        "bin_color": "#059669",
+        "bin_name": "Wadah Kaca Hijau (Green Glass)",
+        "bin_icon": "🟢",
         "degradation_time": "1 Juta+ Tahun (Tidak terurai alami)",
         "is_recyclable": True,
         "carbon_impact": "0.25 kg CO₂ dihemat per botol",
         "recycling_tips": [
-            "Bilas bersih sisa minuman atau cairan obat dari botol kaca.",
-            "Jika kaca pecah, bungkus dengan kertas tebal atau kardus demi keselamatan petugas.",
-            "Kaca dapat dilebur dan didaur ulang 100% tanpa penurunan kualitas."
+            "Bilas bersih botol kaca dari sisa cairan.",
+            "Jika kaca pecah, bungkus aman dengan kardus tebal demi keselamatan petugas.",
+            "Dapat dilebur berulang kali tanpa mengurangi mutu kaca."
         ]
     },
-    "Metal": {
+    "metal": {
         "bin_color": "#64748b",
         "bin_name": "Wadah Logam & Kaleng (Abu-abu / Kuning)",
         "bin_icon": "🥫",
@@ -91,13 +149,13 @@ WASTE_METADATA: Dict[str, Dict[str, Any]] = {
         "recycling_tips": [
             "Bilas kaleng dari sisa cairan manis untuk mencegah serangga.",
             "Tekan/pipihkan kaleng minuman untuk mengurangi volume penyimpanan.",
-            "Aluminium daur ulang menghemat 95% energi dibanding produksi aluminium baru."
+            "Aluminium daur ulang menghemat 95% energi dibanding produksi baru."
         ]
     },
-    "Paper": {
+    "paper": {
         "bin_color": "#3b82f6",
         "bin_name": "Tempat Sampah Kertas (Biru)",
-        "bin_icon": "🔵",
+        "bin_icon": "📄",
         "degradation_time": "2 - 6 Minggu",
         "is_recyclable": True,
         "carbon_impact": "0.40 kg CO₂ dihemat per kg kertas",
@@ -107,7 +165,7 @@ WASTE_METADATA: Dict[str, Dict[str, Any]] = {
             "Simpan di tempat kering dan ikat rapi saat akan disetorkan."
         ]
     },
-    "Plastic": {
+    "plastic": {
         "bin_color": "#f59e0b",
         "bin_name": "Tempat Sampah Anorganik Plastik (Kuning)",
         "bin_icon": "🟡",
@@ -120,7 +178,20 @@ WASTE_METADATA: Dict[str, Dict[str, Any]] = {
             "Remas botol hingga pipih untuk memaksimalkan kapasitas tempat daur ulang."
         ]
     },
-    "Trash": {
+    "shoes": {
+        "bin_color": "#8b5cf6",
+        "bin_name": "Wadah Alas Kaki & Sepatu Bekas",
+        "bin_icon": "👟",
+        "degradation_time": "30 - 40 Tahun (Sol Karet / EVA)",
+        "is_recyclable": True,
+        "carbon_impact": "1.2 kg CO₂ dihemat dengan pemulihan sol karet",
+        "recycling_tips": [
+            "Ikat kedua pasang sepatu agar tidak terpisah.",
+            "Sepatu yang masih layak pakai sebaiknya disalurkan untuk amal.",
+            "Sol karet bekas dapat digiling menjadi bantalan lapangan olahraga."
+        ]
+    },
+    "trash": {
         "bin_color": "#ef4444",
         "bin_name": "Tempat Sampah Residu / Campuran (Merah/Abu-abu)",
         "bin_icon": "🗑️",
@@ -128,22 +199,22 @@ WASTE_METADATA: Dict[str, Dict[str, Any]] = {
         "is_recyclable": False,
         "carbon_impact": "Kurangi timbulan residu untuk menekan emisi TPA",
         "recycling_tips": [
-            "Gunakan untuk sampah yang sulit didaur ulang seperti tisu kotor, puntung rokok, atau kemasan multilayer.",
+            "Gunakan untuk sampah yang sulit didaur ulang seperti tisu kotor atau sachet multilayer.",
             "Bungkus rapat sebelum dibuang ke tempat penampungan sampah akhir.",
             "Usahakan mengurangi penggunaan barang sekali pakai yang menghasilkan residu."
         ]
     },
-    "Organic": {
-        "bin_color": "#10b981",
-        "bin_name": "Tempat Sampah Organik (Hijau)",
-        "bin_icon": "🟢",
-        "degradation_time": "2 - 4 Minggu",
-        "is_recyclable": False,
-        "carbon_impact": "0.45 kg gas metana (CO₂ eq) dicegah per kg",
+    "white-glass": {
+        "bin_color": "#06b6d4",
+        "bin_name": "Wadah Kaca Bening (Clear Glass)",
+        "bin_icon": "🔷",
+        "degradation_time": "1 Juta+ Tahun",
+        "is_recyclable": True,
+        "carbon_impact": "0.25 kg CO₂ dihemat per botol",
         "recycling_tips": [
-            "Pisahkan dari plastik kemasan, staples, atau kawat.",
-            "Sangat baik diolah menjadi kompos rumah tangga atau cairan Eco-Enzyme.",
-            "Tiriskan cairan sebelum membuang ke wadah organik untuk menghindari bau."
+            "Bilas bersih botol atau toples kaca bening dari sisa makanan/selai.",
+            "Kaca bening memiliki nilai daur ulang paling tinggi di industri botol.",
+            "Lepas tutup ulir logam atau segel plastik."
         ]
     }
 }
@@ -199,8 +270,20 @@ class WasteModelService:
         image = image.resize(TARGET_IMAGE_SIZE, Image.Resampling.BILINEAR)
         img_array = np.array(image, dtype=np.float32)
         
-        # Normalisasi piksel ke rentang 0-1
-        img_array = img_array / 255.0
+        # Cek apakah arsitektur model sudah menyertakan layer Rescaling bawaan
+        has_internal_rescaling = False
+        if self.model is not None:
+            try:
+                has_internal_rescaling = any(
+                    "rescaling" in layer.__class__.__name__.lower() or "rescaling" in getattr(layer, "name", "").lower()
+                    for layer in getattr(self.model, "layers", [])
+                )
+            except Exception:
+                has_internal_rescaling = False
+
+        if not has_internal_rescaling:
+            # Normalisasi piksel ke rentang 0-1 jika model belum memiliki layer Rescaling
+            img_array = img_array / 255.0
         
         # Tambahkan dimensi batch
         img_array = np.expand_dims(img_array, axis=0)

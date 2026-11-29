@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 
+import 'theme/app_theme.dart';
 import 'screens/home_screen.dart';
 import 'screens/guide_screen.dart';
 import 'screens/history_screen.dart';
@@ -11,8 +11,10 @@ void main() {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
-    statusBarIconBrightness: Brightness.light,
-    systemNavigationBarColor: Color(0xFF0B1120),
+    statusBarIconBrightness: Brightness.dark,
+    statusBarBrightness: Brightness.light,
+    systemNavigationBarColor: AppColors.concrete,
+    systemNavigationBarIconBrightness: Brightness.dark,
   ));
   runApp(const WasteAIApp());
 }
@@ -22,64 +24,10 @@ class WasteAIApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const primaryEmerald = Color(0xFF059669);
-    const darkBg = Color(0xFF0B1120);
-    const darkSurface = Color(0xFF111B2E);
-
     return MaterialApp(
-      title: 'WasteAI Mobile',
+      title: 'WasteAI',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        brightness: Brightness.dark,
-        scaffoldBackgroundColor: darkBg,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: primaryEmerald,
-          brightness: Brightness.dark,
-          primary: primaryEmerald,
-          secondary: const Color(0xFF06B6D4),
-          surface: darkSurface,
-        ),
-        textTheme: GoogleFonts.interTextTheme(
-          ThemeData.dark().textTheme,
-        ),
-        appBarTheme: const AppBarTheme(
-          backgroundColor: Colors.transparent,
-          foregroundColor: Colors.white,
-          elevation: 0,
-          centerTitle: false,
-          systemOverlayStyle: SystemUiOverlayStyle.light,
-        ),
-        elevatedButtonTheme: ElevatedButtonThemeData(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: primaryEmerald,
-            foregroundColor: Colors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
-            elevation: 4,
-          ),
-        ),
-        inputDecorationTheme: InputDecorationTheme(
-          filled: true,
-          fillColor: const Color(0xFF1A2940),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(color: Colors.white.withAlpha(20)),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(color: Colors.white.withAlpha(20)),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: primaryEmerald, width: 1.5),
-          ),
-          labelStyle: const TextStyle(color: Color(0xFF94A3B8)),
-          hintStyle: const TextStyle(color: Color(0xFF64748B)),
-        ),
-        dividerColor: Colors.white.withAlpha(12),
-      ),
+      theme: buildAppTheme(),
       home: const MainNavigationScreen(),
     );
   }
@@ -101,9 +49,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const primaryColor = Color(0xFF059669);
-
-    final List<Widget> screens = [
+    final screens = [
       HomeScreen(
         onNavigateToHistory: () => _navigateToTab(2),
         onNavigateToGuide: () => _navigateToTab(1),
@@ -114,63 +60,103 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     ];
 
     return Scaffold(
-      body: IndexedStack(
-        index: _currentIndex,
-        children: screens,
-      ),
-      extendBody: true,
-      bottomNavigationBar: Container(
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-        decoration: BoxDecoration(
-          color: const Color(0xFF1A2940).withAlpha(230),
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: Colors.white.withAlpha(12)),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withAlpha(60),
-              blurRadius: 20,
-              offset: const Offset(0, 8),
+      body: IndexedStack(index: _currentIndex, children: screens),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Container(
+          decoration: const BoxDecoration(
+            color: AppColors.panel,
+            border: Border(top: BorderSide(color: AppColors.ink, width: 2)),
+          ),
+          child: SizedBox(
+            height: 64,
+            child: Row(
+              children: [
+                _NavItem(
+                  icon: Icons.camera_alt_outlined,
+                  activeIcon: Icons.camera_alt,
+                  label: 'Pemindai',
+                  active: _currentIndex == 0,
+                  onTap: () => _navigateToTab(0),
+                ),
+                _NavItem(
+                  icon: Icons.menu_book_outlined,
+                  activeIcon: Icons.menu_book,
+                  label: 'Panduan',
+                  active: _currentIndex == 1,
+                  onTap: () => _navigateToTab(1),
+                ),
+                _NavItem(
+                  icon: Icons.history_outlined,
+                  activeIcon: Icons.history,
+                  label: 'Riwayat',
+                  active: _currentIndex == 2,
+                  onTap: () => _navigateToTab(2),
+                ),
+                _NavItem(
+                  icon: Icons.settings_outlined,
+                  activeIcon: Icons.settings,
+                  label: 'Pengaturan',
+                  active: _currentIndex == 3,
+                  onTap: () => _navigateToTab(3),
+                ),
+              ],
             ),
-            BoxShadow(
-              color: primaryColor.withAlpha(15),
-              blurRadius: 30,
-              spreadRadius: 2,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NavItem extends StatelessWidget {
+  final IconData icon;
+  final IconData activeIcon;
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+
+  const _NavItem({
+    required this.icon,
+    required this.activeIcon,
+    required this.label,
+    required this.active,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final color = active ? AppColors.ink : AppColors.inkSoft;
+    return Expanded(
+      child: InkWell(
+        onTap: onTap,
+        splashColor: AppColors.signal.withAlpha(50),
+        highlightColor: AppColors.signal.withAlpha(25),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 30,
+              height: 26,
+              decoration: BoxDecoration(
+                color: active ? AppColors.signal : Colors.transparent,
+                border: Border.all(
+                  color: active ? AppColors.ink : Colors.transparent,
+                  width: 1.5,
+                ),
+              ),
+              child: Icon(active ? activeIcon : icon, size: 18, color: color),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              label,
+              style: appText(
+                size: 10,
+                weight: active ? FontWeight.w800 : FontWeight.w600,
+                color: color,
+              ),
             ),
           ],
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(24),
-          child: NavigationBar(
-            selectedIndex: _currentIndex,
-            onDestinationSelected: _navigateToTab,
-            indicatorColor: primaryColor.withAlpha(40),
-            backgroundColor: Colors.transparent,
-            elevation: 0,
-            height: 68,
-            labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-            destinations: [
-              NavigationDestination(
-                icon: Icon(Icons.camera_alt_outlined, color: Colors.white.withAlpha(120)),
-                selectedIcon: const Icon(Icons.camera_alt, color: primaryColor),
-                label: 'Pemindai',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.menu_book_outlined, color: Colors.white.withAlpha(120)),
-                selectedIcon: const Icon(Icons.menu_book, color: primaryColor),
-                label: 'Panduan',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.history_outlined, color: Colors.white.withAlpha(120)),
-                selectedIcon: const Icon(Icons.history, color: primaryColor),
-                label: 'Riwayat',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.settings_outlined, color: Colors.white.withAlpha(120)),
-                selectedIcon: const Icon(Icons.settings, color: primaryColor),
-                label: 'Pengaturan',
-              ),
-            ],
-          ),
         ),
       ),
     );

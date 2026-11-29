@@ -7,39 +7,56 @@ export default {
   theme: {
     extend: {
       colors: {
-        eco: {
-          50: '#ecfdf5',
-          100: '#d1fae5',
-          200: '#a7f3d0',
-          300: '#6ee7b7',
-          400: '#34d399',
-          500: '#10b981',
-          600: '#059669',
-          700: '#047857',
-          800: '#065f46',
-          900: '#064e3b',
-          950: '#022c22',
-        },
-        forest: {
-          dark: '#0a1410',
-          card: '#10221c',
-          border: '#1b3b30',
-        }
+        ink: '#17231E',
+        'ink-soft': '#47554D',
+        concrete: '#DADCD3',
+        'concrete-2': '#CCD0C6',
+        panel: '#FBFBF7',
+        line: '#A9B0A6',
+        signal: '#F2B233',
+        'signal-deep': '#C98F12',
+        brick: '#B93B25',
+        organic: '#2E7D4F',
+        plastic: '#C98A00',
+        paperblue: '#2F6FB0',
+        metal: '#5E6A66',
+        glass: '#1F7F7D',
       },
       fontFamily: {
-        sans: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'],
-        mono: ['JetBrains Mono', 'monospace'],
+        sans: ['Archivo', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        display: ['Archivo', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       },
-      animation: {
-        'scan': 'scanLine 2.5s ease-in-out infinite',
-        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+      fontSize: {
+        display: ['clamp(2.6rem, 6.2vw, 4.75rem)', { lineHeight: '0.92', letterSpacing: '-0.035em' }],
+        h2: ['clamp(1.7rem, 3.2vw, 2.4rem)', { lineHeight: '1.02', letterSpacing: '-0.025em' }],
+        h3: ['1.25rem', { lineHeight: '1.2', letterSpacing: '-0.01em' }],
+        small: ['0.8125rem', { lineHeight: '1.5' }],
+        micro: ['0.6875rem', { lineHeight: '1.4', letterSpacing: '0.01em' }],
       },
       keyframes: {
-        scanLine: {
-          '0%, 100%': { top: '5%' },
-          '50%': { top: '92%' },
-        }
-      }
+        fadeIn: {
+          '0%': { opacity: '0' },
+          '100%': { opacity: '1' },
+        },
+        resultIn: {
+          '0%': { opacity: '0', transform: 'translateY(10px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' },
+        },
+        scanSweep: {
+          '0%': { top: '0%' },
+          '100%': { top: '100%' },
+        },
+        pulseDot: {
+          '0%, 100%': { opacity: '1' },
+          '50%': { opacity: '0.25' },
+        },
+      },
+      animation: {
+        fadeIn: 'fadeIn 180ms ease-out both',
+        resultIn: 'resultIn 320ms cubic-bezier(0.22, 1, 0.36, 1) both',
+        scanSweep: 'scanSweep 1.9s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate',
+        pulseDot: 'pulseDot 1.4s ease-in-out infinite',
+      },
     },
   },
   plugins: [],

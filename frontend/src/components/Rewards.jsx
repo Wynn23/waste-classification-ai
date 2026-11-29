@@ -38,7 +38,7 @@ export default function Rewards({ currentUser, rewardsState, onRefresh, showToas
     if (currentUser) {
       try {
         const res = await claimDailyRewardApi();
-        showToast?.(res.message || `Bonus harian diklaim! 🔥`);
+        showToast?.(res.message || 'Bonus harian diklaim.');
         onRefresh?.();
       } catch (e) {
         showToast?.(e.message || 'Gagal klaim bonus.');
@@ -46,7 +46,7 @@ export default function Rewards({ currentUser, rewardsState, onRefresh, showToas
     } else {
       const res = claimDailyReward(currentUser);
       if (res.success) {
-        showToast?.(`Bonus harian +${res.amount} poin berhasil diklaim! 🔥`);
+        showToast?.(`Bonus harian +${res.amount} poin berhasil diklaim.`);
         onRefresh?.();
       } else {
         showToast?.(res.message);
@@ -59,7 +59,7 @@ export default function Rewards({ currentUser, rewardsState, onRefresh, showToas
     if (currentUser) {
       try {
         const res = await redeemRewardApi(rewardId);
-        showToast?.(res.message || `Berhasil tukar hadiah 🎁`);
+        showToast?.(res.message || 'Hadiah berhasil ditukar.');
         onRefresh?.();
       } catch (e) {
         showToast?.(e.message || 'Gagal menukar hadiah.');
@@ -70,7 +70,7 @@ export default function Rewards({ currentUser, rewardsState, onRefresh, showToas
       const res = redeemReward(currentUser, rewardId);
       setTimeout(() => setRedeemLoading(null), 300);
       if (res.success) {
-        showToast?.(`Berhasil tukar: ${res.reward.title} — kode: ${res.state.redeemed[0].code} 🎁`);
+        showToast?.(`Berhasil tukar ${res.reward.title}. Kode: ${res.state.redeemed[0].code}`);
         onRefresh?.();
       } else {
         showToast?.(res.message);
@@ -79,69 +79,69 @@ export default function Rewards({ currentUser, rewardsState, onRefresh, showToas
   };
 
   const unlockedSet = new Set(rewardsState.badges || []);
+  const progressBlocks = 10;
+  const filledBlocks = Math.round((levelInfo.progress / 100) * progressBlocks);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Guest banner */}
       {!currentUser && (
-        <div className="p-3.5 rounded-xl bg-amber-950/30 border border-amber-700/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-amber-200/90">
-          <div className="flex items-start space-x-2">
-            <span className="text-base">⚠️</span>
-            <span>
-              Kamu dalam mode <strong>Tamu</strong> — poin tersimpan di perangkat ini saja.
-              <strong className="text-amber-300 ml-1">Masuk agar poin permanen & tidak hilang (sync backend).</strong>
-            </span>
-          </div>
-          <span className="text-[11px] font-mono px-2 py-1 rounded-full bg-amber-900/40 border border-amber-700/30">guest mode</span>
+        <div className="flex flex-col items-start justify-between gap-3 border-2 border-ink bg-signal/25 p-3.5 sm:flex-row sm:items-center">
+          <p className="text-small font-semibold">
+            Mode tamu: poin hanya tersimpan di perangkat ini. Masuk agar poin permanen dan tersinkron.
+          </p>
+          <span className="shrink-0 border-2 border-ink px-2 py-0.5 text-micro font-bold">mode tamu</span>
         </div>
       )}
       {currentUser && isBackend && (
-        <div className="p-2.5 rounded-xl bg-emerald-950/30 border border-emerald-700/30 text-xs text-emerald-200 flex items-center gap-2">
-          <span>✅</span> Poin tersimpan permanen di backend (lintas device). <span className="font-mono text-emerald-400/70">user_id: {currentUser.id}</span>
+        <div className="border-2 border-ink/20 bg-panel p-2.5 text-small font-semibold text-ink-soft">
+          Poin tersimpan permanen di server dan tersinkron lintas perangkat.
         </div>
       )}
 
-      {/* Top Stats Hero */}
-      <div className="bg-forest-card/90 border border-forest-border rounded-2xl p-6 sm:p-8 backdrop-blur-xl shadow-2xl overflow-hidden relative">
-        <div className="absolute -top-10 -right-10 w-48 h-48 bg-eco-600/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="grid grid-cols-1 lg:grid-cols-[1.4fr_0.9fr] gap-6 relative">
-          {/* Points & Level */}
+      {/* Member card */}
+      <section className="border-2 border-ink bg-ink text-panel">
+        <div className="grid gap-6 p-5 sm:p-6 lg:grid-cols-[1.35fr_1fr]">
           <div>
-            <span className="text-[11px] font-mono uppercase tracking-[0.15em] text-eco-400">Eco Points</span>
-            <div className="flex items-end gap-3 mt-1 flex-wrap">
-              <span className="text-4xl sm:text-5xl font-black font-mono text-white tracking-tight">
-                {rewardsState.points.toLocaleString('id-ID')}
-              </span>
-              <span className="text-sm text-slate-400 mb-1.5 font-mono">poin</span>
-              <span className="ml-2 px-2.5 py-1 rounded-full text-xs font-bold border bg-eco-950/60 border-eco-700/40 text-eco-300 flex items-center gap-1.5">
-                <span>{levelInfo.icon}</span> Lv.{levelInfo.level} · {levelInfo.title}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-micro font-bold text-panel/60">Poin eco</span>
+              <span className="flex items-center gap-1.5 border-2 border-panel/30 px-2 py-0.5 text-micro font-bold">
+                Lv.{levelInfo.level} {levelInfo.title}
               </span>
             </div>
 
-            {/* Level progress */}
-            <div className="mt-4">
-              <div className="flex justify-between text-[11px] font-mono text-slate-400 mb-1.5">
+            <div className="mt-2 flex items-end gap-2">
+              <span className="text-5xl font-extrabold leading-none tabular-nums text-signal sm:text-6xl">
+                {rewardsState.points.toLocaleString('id-ID')}
+              </span>
+              <span className="mb-1 text-small font-semibold text-panel/60">poin</span>
+            </div>
+
+            <div className="mt-5">
+              <div className="flex justify-between text-micro font-semibold text-panel/60">
                 <span>Level {levelInfo.level}</span>
                 <span>
-                  {levelInfo.next ? `${levelInfo.nextNeed} poin lagi ke Lv.${levelInfo.next.level}` : 'Level Maks!'}
+                  {levelInfo.next ? `${levelInfo.nextNeed} poin lagi ke Lv.${levelInfo.next.level}` : 'Level maksimal'}
                 </span>
               </div>
-              <div className="w-full h-2.5 bg-forest-dark rounded-full overflow-hidden border border-forest-border p-0.5">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-eco-600 to-teal-400 transition-all duration-700"
-                  style={{ width: `${levelInfo.progress}%` }}
-                />
+              <div className="mt-2 flex gap-1" aria-hidden="true">
+                {Array.from({ length: progressBlocks }).map((_, i) => (
+                  <span
+                    key={i}
+                    className={`h-2.5 flex-1 ${i < filledBlocks ? 'bg-signal' : 'bg-panel/15'}`}
+                  />
+                ))}
               </div>
-              <div className="flex gap-1.5 mt-3 flex-wrap">
+              <div className="mt-3 flex flex-wrap gap-1.5">
                 {LEVELS.map((l) => (
                   <span
                     key={l.level}
-                    className={`text-[10px] px-2 py-0.5 rounded-full border font-mono ${
+                    className={`px-2 py-0.5 text-micro font-bold ${
                       l.level === levelInfo.level
-                        ? 'bg-eco-600 text-white border-eco-500'
+                        ? 'bg-signal text-ink'
                         : l.level < levelInfo.level
-                        ? 'bg-eco-900/40 text-eco-400 border-eco-700/30'
-                        : 'bg-forest-dark text-slate-500 border-forest-border'
+                        ? 'border border-panel/30 text-panel/80'
+                        : 'border border-panel/15 text-panel/35'
                     }`}
                   >
                     Lv.{l.level}
@@ -150,145 +150,155 @@ export default function Rewards({ currentUser, rewardsState, onRefresh, showToas
               </div>
             </div>
 
-            {/* Quick stats */}
-            <div className="grid grid-cols-3 gap-3 mt-5">
-              <div className="p-3 rounded-xl bg-forest-dark/60 border border-forest-border text-center">
-                <div className="text-lg font-black text-white font-mono">{rewardsState.totalScans}</div>
-                <div className="text-[11px] text-slate-400 uppercase tracking-wider">Total Scan</div>
-              </div>
-              <div className="p-3 rounded-xl bg-forest-dark/60 border border-forest-border text-center">
-                <div className="text-lg font-black text-amber-300 font-mono">{rewardsState.totalEarned.toLocaleString('id-ID')}</div>
-                <div className="text-[11px] text-slate-400 uppercase tracking-wider">Poin Earned</div>
-              </div>
-              <div className="p-3 rounded-xl bg-forest-dark/60 border border-forest-border text-center">
-                <div className="text-lg font-black text-orange-300 font-mono flex items-center justify-center gap-1">
-                  🔥 {rewardsState.streak || 0}
+            <div className="mt-5 grid grid-cols-3 gap-2.5">
+              {[
+                { k: 'Total scan', v: rewardsState.totalScans },
+                { k: 'Poin didapat', v: rewardsState.totalEarned.toLocaleString('id-ID') },
+                { k: 'Streak hari', v: rewardsState.streak || 0 },
+              ].map((s) => (
+                <div key={s.k} className="border-2 border-panel/20 p-2.5">
+                  <div className="text-lg font-extrabold leading-none tabular-nums">{s.v}</div>
+                  <div className="mt-1 text-micro font-semibold text-panel/55">{s.k}</div>
                 </div>
-                <div className="text-[11px] text-slate-400 uppercase tracking-wider">Streak Hari</div>
-              </div>
+              ))}
             </div>
           </div>
 
-          {/* Daily & How to earn */}
-          <div className="space-y-4">
-            <div className="p-4 rounded-xl border border-amber-700/30 bg-gradient-to-br from-amber-950/40 to-orange-950/30">
-              <div className="flex items-center justify-between">
-                <h4 className="text-sm font-bold text-amber-200 flex items-center gap-2">
-                  <span>🎁</span> Bonus Harian
-                </h4>
-                <span className="text-[11px] px-2 py-0.5 rounded-full bg-amber-900/50 text-amber-300 border border-amber-700/30 font-mono">
-                  +10 + streak bonus
-                </span>
+          <div className="space-y-3">
+            <div className="border-2 border-ink bg-signal p-4 text-ink">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-extrabold">Bonus harian</h3>
+                <span className="border-2 border-ink px-1.5 py-0.5 text-micro font-bold">+10 dan streak</span>
               </div>
-              <p className="text-xs text-amber-200/70 mt-1">Klaim tiap hari untuk poin ekstra. Streak makin besar, bonus makin gede! {currentUser ? '(tersimpan di server)' : '(lokal)'}</p>
+              <p className="mt-1 text-small font-medium">
+                Klaim tiap hari. Semakin panjang streak, semakin besar bonusnya.
+              </p>
               <button
+                type="button"
                 onClick={handleDailyClaim}
                 disabled={!canClaim}
-                className={`w-full mt-3 py-2.5 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2 ${
+                className={`mt-3 w-full border-2 border-ink py-2.5 text-sm font-extrabold transition-colors ${
                   canClaim
-                    ? 'bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white shadow-lg shadow-amber-600/20'
-                    : 'bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed'
+                    ? 'bg-ink text-panel hover:bg-ink-soft focus-on-dark'
+                    : 'cursor-not-allowed bg-signal-deep/40 text-ink/50'
                 }`}
               >
-                {canClaim ? 'Klaim Bonus Hari Ini' : 'Sudah Diklaim Hari Ini ✓'}
+                {canClaim ? 'Klaim bonus hari ini' : 'Sudah diklaim hari ini'}
               </button>
-              {!canClaim && <p className="text-[11px] text-slate-500 text-center mt-1.5">Kembali lagi besok</p>}
+              {!canClaim && <p className="mt-1.5 text-micro font-semibold text-ink/60">Kembali lagi besok.</p>}
             </div>
 
-            <div className="p-4 rounded-xl border border-forest-border bg-forest-dark/50">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-300">Cara Dapat Poin</h4>
-              <ul className="mt-2 space-y-1.5 text-xs text-slate-400">
-                <li className="flex justify-between"><span>🧴 Plastik / 🥫 Metal / 🔷 Kaca</span><span className="font-mono text-eco-300">+14–15</span></li>
-                <li className="flex justify-between"><span>📦 Kardus / 🔵 Kertas</span><span className="font-mono text-eco-300">+12</span></li>
-                <li className="flex justify-between"><span>🟢 Organik</span><span className="font-mono text-eco-300">+10</span></li>
-                <li className="flex justify-between"><span>🗑️ Residu</span><span className="font-mono text-slate-400">+8</span></li>
-                <li className="flex justify-between"><span>💎 Akurasi ≥95%</span><span className="font-mono text-amber-300">+5 bonus</span></li>
-                <li className="flex justify-between"><span>🔥 Streak 3/7 hari</span><span className="font-mono text-orange-300">+8–15</span></li>
+            <div className="border-2 border-panel/20 p-4">
+              <h3 className="text-micro font-bold text-panel/60">Cara mendapat poin</h3>
+              <ul className="mt-2 space-y-1.5 text-small">
+                {[
+                  ['Plastik, logam, kaca', '+14–15'],
+                  ['Kardus dan kertas', '+12'],
+                  ['Organik', '+10'],
+                  ['Residu', '+8'],
+                  ['Akurasi 95% ke atas', '+5 bonus'],
+                  ['Streak 3 atau 7 hari', '+8–15'],
+                ].map(([label, val]) => (
+                  <li key={label} className="flex justify-between gap-3">
+                    <span className="text-panel/70">{label}</span>
+                    <span className="shrink-0 font-bold tabular-nums text-signal">{val}</span>
+                  </li>
+                ))}
               </ul>
             </div>
           </div>
         </div>
-      </div>
+      </section>
 
       {/* Badges */}
-      <div className="bg-forest-card/90 border border-forest-border rounded-2xl p-6 sm:p-8 backdrop-blur-xl shadow-2xl">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-base font-bold text-white flex items-center gap-2">🏅 Lencana Pencapaian <span className="text-xs font-mono text-slate-400">({unlockedSet.size}/{BADGES.length})</span></h3>
+      <section className="border-2 border-ink bg-panel">
+        <div className="flex items-baseline justify-between gap-3 border-b-2 border-ink px-5 py-3.5">
+          <h2 className="text-base font-extrabold">Lencana pencapaian</h2>
+          <span className="text-micro font-bold text-ink-soft tabular-nums">{unlockedSet.size} dari {BADGES.length}</span>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+        <div className="grid grid-cols-2 gap-2.5 p-5 sm:grid-cols-3 lg:grid-cols-5">
           {BADGES.map((b) => {
             const unlocked = unlockedSet.has(b.id);
             return (
               <div
                 key={b.id}
-                className={`p-3 rounded-xl border text-center transition-all ${
-                  unlocked
-                    ? 'bg-eco-950/40 border-eco-700/40 shadow-md'
-                    : 'bg-forest-dark/40 border-forest-border opacity-60 grayscale'
+                className={`border-2 p-3 text-center ${
+                  unlocked ? 'border-ink bg-signal/15' : 'border-dashed border-line opacity-70'
                 }`}
               >
-                <div className="text-2xl">{b.icon}</div>
-                <div className={`text-xs font-bold mt-1 ${unlocked ? 'text-white' : 'text-slate-400'}`}>{b.title}</div>
-                <div className="text-[11px] text-slate-500">{b.desc}</div>
-                <div className={`mt-1.5 text-[10px] px-1.5 py-0.5 rounded-full inline-block font-mono ${unlocked ? 'bg-eco-600 text-white' : 'bg-slate-800 text-slate-500'}`}>
-                  {unlocked ? 'Terbuka ✓' : 'Terkunci'}
+                <div className={`text-2xl ${unlocked ? '' : 'grayscale'}`} aria-hidden="true">{b.icon}</div>
+                <div className={`mt-1 text-small font-extrabold ${unlocked ? 'text-ink' : 'text-ink-soft'}`}>{b.title}</div>
+                <div className="text-micro text-ink-soft">{b.desc}</div>
+                <div className={`mt-1.5 inline-block px-1.5 py-0.5 text-micro font-bold ${unlocked ? 'bg-ink text-panel' : 'bg-concrete-2 text-ink-soft'}`}>
+                  {unlocked ? 'Terbuka' : 'Terkunci'}
                 </div>
               </div>
             );
           })}
         </div>
-      </div>
+      </section>
 
       {/* Sub-tabs */}
-      <div className="bg-forest-card/90 border border-forest-border rounded-2xl backdrop-blur-xl shadow-2xl overflow-hidden">
-        <div className="flex p-1.5 gap-1.5 bg-forest-dark/60 border-b border-forest-border overflow-x-auto">
+      <section className="border-2 border-ink bg-panel">
+        <div className="flex overflow-x-auto border-b-2 border-ink no-scrollbar">
           {[
-            { id: 'catalog', label: 'Katalog Hadiah', icon: '🎁' },
-            { id: 'redeemed', label: `Hadiah Saya (${rewardsState.redeemed.length})`, icon: '📦' },
-            { id: 'history', label: 'Riwayat Poin', icon: '📜' },
-            { id: 'leaderboard', label: 'Leaderboard', icon: '🏆' },
+            { id: 'catalog', label: 'Katalog hadiah' },
+            { id: 'redeemed', label: `Hadiah saya (${rewardsState.redeemed.length})` },
+            { id: 'history', label: 'Riwayat poin' },
+            { id: 'leaderboard', label: 'Peringkat' },
           ].map((t) => (
             <button
               key={t.id}
+              type="button"
               onClick={() => setSubTab(t.id)}
-              className={`flex-1 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
-                subTab === t.id ? 'bg-eco-600 text-white shadow' : 'text-slate-400 hover:text-white hover:bg-forest-card'
+              aria-current={subTab === t.id ? 'page' : undefined}
+              className={`shrink-0 border-b-2 px-4 py-3 text-small font-bold transition-colors ${
+                subTab === t.id
+                  ? 'border-ink bg-signal/15 text-ink'
+                  : 'border-transparent text-ink-soft hover:text-ink'
               }`}
             >
-              <span>{t.icon}</span> <span className="hidden sm:inline">{t.label}</span><span className="sm:hidden">{t.label.split(' ')[0]}</span>
+              {t.label}
             </button>
           ))}
         </div>
 
-        <div className="p-6">
+        <div className="p-5">
           {subTab === 'catalog' && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {REWARDS_CATALOG.map((r) => {
                 const affordable = rewardsState.points >= r.cost;
                 return (
-                  <div key={r.id} className="p-4 rounded-xl border border-forest-border bg-forest-dark/50 flex flex-col">
-                    <div className="flex items-start justify-between">
-                      <span className="text-3xl">{r.icon}</span>
-                      <span className="text-[11px] px-2 py-0.5 rounded-full bg-eco-900/40 text-eco-300 border border-eco-700/30">{r.tag}</span>
+                  <div key={r.id} className="flex flex-col border-2 border-ink/20 p-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="text-2xl" aria-hidden="true">{r.icon}</span>
+                      <span className="border-2 border-ink/15 px-1.5 py-0.5 text-micro font-bold text-ink-soft">{r.tag}</span>
                     </div>
-                    <h4 className="text-sm font-bold text-white mt-2">{r.title}</h4>
-                    <p className="text-xs text-slate-400 mt-0.5 flex-1">{r.desc}</p>
-                    <div className="flex items-center justify-between mt-3">
-                      <span className="text-sm font-mono font-bold text-amber-300">{r.cost} poin</span>
-                      <span className="text-[11px] text-slate-500">stok {r.stock}</span>
+                    <h3 className="mt-2 text-sm font-extrabold">{r.title}</h3>
+                    <p className="mt-0.5 flex-1 text-small text-ink-soft">{r.desc}</p>
+                    <div className="mt-3 flex items-baseline justify-between gap-2">
+                      <span className="text-base font-extrabold tabular-nums">{r.cost} poin</span>
+                      <span className="text-micro text-ink-soft tabular-nums">stok {r.stock}</span>
                     </div>
                     <button
+                      type="button"
                       onClick={() => handleRedeem(r.id)}
                       disabled={!affordable || redeemLoading === r.id}
-                      className={`mt-3 w-full py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
+                      className={`mt-3 w-full border-2 border-ink py-2 text-small font-extrabold transition-colors ${
                         affordable
-                          ? 'bg-gradient-to-r from-eco-600 to-teal-500 hover:from-eco-500 hover:to-teal-400 text-white shadow'
-                          : 'bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed'
+                          ? 'bg-signal text-ink hover:bg-signal-deep'
+                          : 'cursor-not-allowed bg-concrete-2 text-ink-soft/70'
                       }`}
                     >
-                      {redeemLoading === r.id ? 'Memproses...' : affordable ? 'Tukar Sekarang' : `Butuh ${r.cost - rewardsState.points} poin lagi`}
+                      {redeemLoading === r.id
+                        ? 'Memproses…'
+                        : affordable
+                        ? 'Tukar sekarang'
+                        : `Butuh ${r.cost - rewardsState.points} poin lagi`}
                     </button>
-                    {!currentUser && affordable && <p className="text-[11px] text-amber-400/70 mt-1 text-center">Login agar hadiah permanen</p>}
+                    {!currentUser && affordable && (
+                      <p className="mt-1.5 text-center text-micro font-semibold text-ink-soft">Masuk agar hadiah permanen.</p>
+                    )}
                   </div>
                 );
               })}
@@ -298,17 +308,23 @@ export default function Rewards({ currentUser, rewardsState, onRefresh, showToas
           {subTab === 'redeemed' && (
             <div>
               {rewardsState.redeemed.length === 0 ? (
-                <div className="py-10 text-center text-slate-500 text-sm">Belum ada hadiah yang ditukar. Kumpulkan poin & tukarkan!</div>
+                <p className="py-10 text-center text-small text-ink-soft">
+                  Belum ada hadiah ditukar. Kumpulkan poin, lalu tukarkan di katalog.
+                </p>
               ) : (
-                <div className="space-y-3">
+                <div className="space-y-2.5">
                   {rewardsState.redeemed.map((it) => (
-                    <div key={it.id} className="p-4 rounded-xl border border-eco-700/30 bg-eco-950/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div key={it.id} className="flex flex-col justify-between gap-3 border-2 border-ink/20 p-4 sm:flex-row sm:items-center">
                       <div>
-                        <div className="text-sm font-bold text-white">{it.title}</div>
-                        <div className="text-xs text-slate-400">{it.date} · {it.cost} poin</div>
-                        <div className="mt-1 font-mono text-xs px-2 py-1 rounded bg-black/40 border border-forest-border inline-block text-eco-300">{it.code}</div>
+                        <div className="text-sm font-extrabold">{it.title}</div>
+                        <div className="text-small text-ink-soft">{it.date}, {it.cost} poin</div>
+                        <div className="mt-1.5 inline-block border-2 border-ink bg-signal/20 px-2 py-0.5 text-small font-bold tabular-nums">
+                          {it.code}
+                        </div>
                       </div>
-                      <span className="text-xs px-3 py-1.5 rounded-lg bg-eco-600 text-white font-semibold">Siap Ditukar</span>
+                      <span className="self-start border-2 border-ink bg-ink px-2.5 py-1 text-micro font-bold text-panel sm:self-center">
+                        Siap ditukar
+                      </span>
                     </div>
                   ))}
                 </div>
@@ -319,23 +335,23 @@ export default function Rewards({ currentUser, rewardsState, onRefresh, showToas
           {subTab === 'history' && (
             <div>
               {rewardsState.history.length === 0 ? (
-                <div className="py-10 text-center text-slate-500 text-sm">Belum ada riwayat poin.</div>
+                <p className="py-10 text-center text-small text-ink-soft">Belum ada riwayat poin.</p>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs sm:text-sm">
-                    <thead className="text-[11px] font-mono uppercase tracking-wider text-slate-400 border-b border-forest-border">
+                  <table className="w-full text-left text-small">
+                    <thead className="border-b-2 border-ink text-micro font-bold text-ink-soft">
                       <tr>
-                        <th className="py-2 px-2">Waktu</th>
-                        <th className="py-2 px-2">Aktivitas</th>
-                        <th className="py-2 px-2 text-right">Poin</th>
+                        <th className="py-2 pr-3">Waktu</th>
+                        <th className="py-2 pr-3">Aktivitas</th>
+                        <th className="py-2 text-right">Poin</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-forest-border/40 font-mono">
+                    <tbody className="divide-y divide-ink/15">
                       {rewardsState.history.slice(0, 50).map((h) => (
-                        <tr key={h.id} className="hover:bg-forest-dark/30">
-                          <td className="py-2.5 px-2 text-slate-400 text-xs whitespace-nowrap">{h.date}</td>
-                          <td className="py-2.5 px-2 text-slate-200">{h.reason}</td>
-                          <td className={`py-2.5 px-2 text-right font-bold ${h.amount >= 0 ? 'text-eco-400' : 'text-red-400'}`}>
+                        <tr key={h.id}>
+                          <td className="whitespace-nowrap py-2.5 pr-3 text-micro text-ink-soft tabular-nums">{h.date}</td>
+                          <td className="py-2.5 pr-3">{h.reason}</td>
+                          <td className={`py-2.5 text-right font-extrabold tabular-nums ${h.amount >= 0 ? 'text-organic' : 'text-brick'}`}>
                             {h.amount >= 0 ? `+${h.amount}` : h.amount}
                           </td>
                         </tr>
@@ -350,21 +366,33 @@ export default function Rewards({ currentUser, rewardsState, onRefresh, showToas
           {subTab === 'leaderboard' && (
             <div>
               {lbLoading ? (
-                <div className="py-8 text-center text-slate-400 text-sm">Memuat leaderboard...</div>
+                <p className="py-8 text-center text-small text-ink-soft">Memuat peringkat…</p>
               ) : leaderboard.length === 0 ? (
-                <div className="py-8 text-center text-slate-500 text-sm">Belum ada data leaderboard. Jadi yang pertama!</div>
+                <p className="py-8 text-center text-small text-ink-soft">Belum ada data peringkat. Jadilah yang pertama.</p>
               ) : (
                 <div className="space-y-2">
                   {leaderboard.map((e, idx) => (
-                    <div key={e.user_id} className={`p-3.5 rounded-xl border flex items-center justify-between ${idx === 0 ? 'bg-amber-950/30 border-amber-700/30' : idx === 1 ? 'bg-slate-800/50 border-slate-600/30' : idx === 2 ? 'bg-orange-950/20 border-orange-700/20' : 'bg-forest-dark/40 border-forest-border'}`}>
-                      <div className="flex items-center gap-3">
-                        <span className="w-7 h-7 rounded-full bg-forest-dark border border-forest-border flex items-center justify-center text-xs font-black text-slate-300">#{idx + 1}</span>
-                        <div>
-                          <div className="text-sm font-bold text-white flex items-center gap-1.5">{e.level_icon} {e.username} <span className="text-xs font-normal text-slate-400">({e.level_title})</span></div>
-                          <div className="text-xs text-slate-400 font-mono">{e.total_scans} scan · {e.total_earned.toLocaleString('id-ID')} earned</div>
+                    <div
+                      key={e.user_id}
+                      className={`flex items-center justify-between gap-3 border-2 p-3 ${
+                        idx === 0 ? 'border-ink bg-signal/20' : 'border-ink/15'
+                      }`}
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        <span className="grid h-8 w-8 shrink-0 place-items-center border-2 border-ink text-small font-extrabold tabular-nums">
+                          {idx + 1}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="truncate text-sm font-extrabold">
+                            {e.username}{' '}
+                            <span className="text-micro font-semibold text-ink-soft">{e.level_title}</span>
+                          </div>
+                          <div className="text-micro text-ink-soft tabular-nums">
+                            {e.total_scans} scan, {e.total_earned.toLocaleString('id-ID')} poin didapat
+                          </div>
                         </div>
                       </div>
-                      <span className="font-mono font-black text-amber-300">{e.points} poin</span>
+                      <span className="shrink-0 text-sm font-extrabold tabular-nums">{e.points} poin</span>
                     </div>
                   ))}
                 </div>
@@ -372,7 +400,7 @@ export default function Rewards({ currentUser, rewardsState, onRefresh, showToas
             </div>
           )}
         </div>
-      </div>
+      </section>
     </div>
   );
 }

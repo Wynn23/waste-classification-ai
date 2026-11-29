@@ -2,9 +2,8 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import '../models/prediction_result.dart';
 import '../models/waste_guide_model.dart';
-import '../widgets/category_badge.dart';
+import '../theme/app_theme.dart';
 import '../widgets/confidence_bar.dart';
-import '../widgets/glass_card.dart';
 
 class ResultScreen extends StatelessWidget {
   final PredictionResult result;
@@ -20,263 +19,173 @@ class ResultScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const primaryColor = Color(0xFF059669);
     final classColor = WasteGuideCategory.getColorForClass(result.className);
-    final classIcon = WasteGuideCategory.getIconForClass(result.className);
+    final indoName = WasteGuideCategory.getIndoNameForClass(result.className);
+    final onColor = ThemeData.estimateBrightnessForColor(classColor) == Brightness.dark
+        ? AppColors.panel
+        : AppColors.ink;
+
+    final conf = result.confidencePercentage;
+    final bool isHighConf = conf >= 85.0;
+    final bool isMedConf = conf >= 60.0 && conf < 85.0;
+    final qualityLabel = isHighConf
+        ? 'Akurasi tinggi'
+        : (isMedConf ? 'Akurasi cukup' : 'Keyakinan rendah, cek pencahayaan');
+
+    final sortedProbabilities = result.probabilities.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0B1120),
-      body: CustomScrollView(
-        slivers: [
-          // Gradient SliverAppBar
-          SliverAppBar(
-            expandedHeight: 60,
-            pinned: true,
-            backgroundColor: const Color(0xFF0B1120),
-            leading: IconButton(
-              icon: Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: Colors.white.withAlpha(15),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(Icons.arrow_back, color: Colors.white, size: 20),
+      backgroundColor: AppColors.concrete,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            Container(
+              padding: const EdgeInsets.fromLTRB(6, 8, 16, 8),
+              decoration: const BoxDecoration(
+                border: Border(bottom: BorderSide(color: AppColors.ink, width: 2)),
               ),
-              onPressed: () => Navigator.pop(context),
-            ),
-            flexibleSpace: FlexibleSpaceBar(
-              background: Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      classColor.withAlpha(40),
-                      const Color(0xFF0B1120),
-                    ],
+              child: Row(
+                children: [
+                  IconButton(
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.arrow_back, size: 22),
+                    tooltip: 'Kembali',
                   ),
-                ),
-              ),
-              titlePadding: const EdgeInsets.only(left: 56, bottom: 14),
-              title: const Text(
-                'Hasil Analisis AI',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17, color: Colors.white),
+                  Text('Hasil klasifikasi', style: appText(size: 16, weight: FontWeight.w800)),
+                  const Spacer(),
+                  Text(
+                    '${result.processingTimeMs.toStringAsFixed(0)} ms',
+                    style: appText(size: 11, weight: FontWeight.w700, color: AppColors.inkSoft),
+                  ),
+                ],
               ),
             ),
-          ),
-
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-            sliver: SliverList(
-              delegate: SliverChildListDelegate([
-                // Image Preview & Result Overlay Card
-                GlassCard(
-                  padding: const EdgeInsets.all(0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (imageBytes != null && imageBytes!.isNotEmpty)
-                        Stack(
-                          children: [
-                            ClipRRect(
-                              borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
-                              child: Image.memory(
-                                imageBytes!,
-                                height: 230,
-                                width: double.infinity,
-                                fit: BoxFit.cover,
-                              ),
-                            ),
-                            // Bottom gradient overlay
-                            Positioned(
-                              bottom: 0,
-                              left: 0,
-                              right: 0,
-                              child: Container(
-                                height: 80,
-                                decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    begin: Alignment.topCenter,
-                                    end: Alignment.bottomCenter,
-                                    colors: [
-                                      Colors.transparent,
-                                      const Color(0xFF1A2940).withAlpha(220),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        )
-                      else
-                        Container(
-                          height: 140,
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [classColor.withAlpha(30), const Color(0xFF1A2940)],
-                            ),
-                            borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
-                          ),
-                          child: Center(
-                            child: Text(classIcon, style: const TextStyle(fontSize: 60)),
-                          ),
-                        ),
-
-                      Padding(
-                        padding: const EdgeInsets.all(18.0),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                CategoryBadge(className: result.className, isLarge: true),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFEAB308).withAlpha(15),
-                                    borderRadius: BorderRadius.circular(10),
-                                    border: Border.all(color: const Color(0xFFEAB308).withAlpha(30)),
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      const Icon(Icons.bolt, size: 14, color: Color(0xFFEAB308)),
-                                      const SizedBox(width: 4),
-                                      Text(
-                                        '${result.processingTimeMs.toStringAsFixed(0)} ms',
-                                        style: const TextStyle(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.bold,
-                                          color: Color(0xFFEAB308),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 18),
-
-                            // Confidence Bar
-                            ConfidenceBar(
-                              label: 'Tingkat Keyakinan AI',
-                              percentage: result.confidencePercentage,
-                              activeColor: classColor,
-                              height: 12,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-
-                // Bin Recommendation Card
-                GlassCard(
-                  gradient: LinearGradient(
-                    colors: [
-                      classColor.withAlpha(20),
-                      const Color(0xFF1A2940).withAlpha(200),
-                    ],
-                  ),
-                  borderColor: classColor.withAlpha(50),
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [classColor, classColor.withAlpha(200)],
-                          ),
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: classColor.withAlpha(60),
-                              blurRadius: 12,
-                            ),
-                          ],
-                        ),
-                        child: const Icon(Icons.delete, color: Colors.white, size: 24),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'Rekomendasi Wadah Pemilahan:',
-                              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF94A3B8)),
-                            ),
-                            const SizedBox(height: 3),
-                            Text(
-                              result.wasteDetail.binColor,
-                              style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: classColor),
-                            ),
-                            const SizedBox(height: 3),
-                            Text(
-                              'Estimasi Penguraian: ${result.wasteDetail.decomposition}',
-                              style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-
-                // 3R Recommendations List
-                if (result.wasteDetail.recommendations.isNotEmpty)
-                  GlassCard(
-                    child: Column(
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+                children: [
+                  // Band material
+                  Container(
+                    decoration: BoxDecoration(
+                      color: classColor,
+                      border: Border.all(color: AppColors.ink, width: 2),
+                    ),
+                    padding: const EdgeInsets.all(16),
+                    child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          children: [
-                            ShaderMask(
-                              shaderCallback: (bounds) => const LinearGradient(
-                                colors: [Color(0xFF059669), Color(0xFF06B6D4)],
-                              ).createShader(bounds),
-                              child: const Icon(Icons.recycling, size: 22, color: Colors.white),
-                            ),
-                            const SizedBox(width: 8),
-                            const Text(
-                              'Langkah Daur Ulang (3R)',
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                indoName,
+                                style: appText(size: 22, weight: FontWeight.w800, color: onColor, height: 1.05, letterSpacing: -0.4),
                               ),
+                              const SizedBox(height: 5),
+                              Text(
+                                'Kelas model: ${result.className}',
+                                style: appText(size: 11, weight: FontWeight.w700, color: onColor.withAlpha(210)),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(
+                              '${result.confidencePercentage.toStringAsFixed(1)}%',
+                              style: appText(size: 34, weight: FontWeight.w800, color: onColor, height: 1.0, letterSpacing: -1),
+                            ),
+                            Text(
+                              'keyakinan',
+                              style: appText(size: 10, weight: FontWeight.w700, color: onColor.withAlpha(200)),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 12),
-                        ...result.wasteDetail.recommendations.map(
-                          (rec) => Padding(
-                            padding: const EdgeInsets.only(bottom: 8.0),
-                            child: Row(
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      AppTag(
+                        label: qualityLabel,
+                        color: isHighConf
+                            ? AppColors.organic
+                            : (isMedConf ? AppColors.paper : AppColors.signalDeep),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+
+                  // Preview
+                  if (imageBytes != null && imageBytes!.isNotEmpty)
+                    Container(
+                      decoration: BoxDecoration(border: Border.all(color: AppColors.ink, width: 2)),
+                      child: Image.memory(imageBytes!, height: 220, width: double.infinity, fit: BoxFit.cover),
+                    ),
+                  if (imageBytes != null && imageBytes!.isNotEmpty) const SizedBox(height: 14),
+
+                  // Bin
+                  AppPanel(
+                    child: Row(
+                      children: [
+                        Container(width: 44, height: 44, color: classColor, child: const SizedBox()),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Buang ke wadah', style: appText(size: 10, weight: FontWeight.w800, color: AppColors.inkSoft)),
+                              const SizedBox(height: 2),
+                              Text(
+                                result.wasteDetail.binName.isNotEmpty
+                                    ? result.wasteDetail.binName
+                                    : result.wasteDetail.binColor,
+                                style: appText(size: 14, weight: FontWeight.w800, height: 1.2),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+
+                  IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(
+                          child: AppPanel(
+                            child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Container(
-                                  margin: const EdgeInsets.only(top: 2),
-                                  padding: const EdgeInsets.all(3),
-                                  decoration: BoxDecoration(
-                                    color: primaryColor.withAlpha(30),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: const Icon(Icons.check, size: 12, color: primaryColor),
+                                Text('Terurai dalam', style: appText(size: 10, weight: FontWeight.w800, color: AppColors.inkSoft)),
+                                const SizedBox(height: 4),
+                                Text(
+                                  result.wasteDetail.decomposition,
+                                  style: appText(size: 15, weight: FontWeight.w800, height: 1.2),
                                 ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    rec,
-                                    style: const TextStyle(
-                                      fontSize: 13,
-                                      color: Color(0xFFCBD5E1),
-                                      height: 1.4,
-                                    ),
-                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: AppPanel(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('Dampak jika dipilah', style: appText(size: 10, weight: FontWeight.w800, color: AppColors.inkSoft)),
+                                const SizedBox(height: 4),
+                                Text(
+                                  result.wasteDetail.carbonImpact,
+                                  style: appText(size: 12, weight: FontWeight.w700, height: 1.35),
                                 ),
                               ],
                             ),
@@ -285,81 +194,87 @@ class ResultScreen extends StatelessWidget {
                       ],
                     ),
                   ),
-                const SizedBox(height: 14),
+                  const SizedBox(height: 12),
 
-                // Probabilities Breakdown for all 6 classes
-                if (result.probabilities.isNotEmpty)
-                  GlassCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Distribusi Probabilitas Kelas',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-                        ...result.probabilities.entries.map((entry) {
-                          final probPercent = entry.value * 100;
-                          final cColor = WasteGuideCategory.getColorForClass(entry.key);
-                          return Padding(
-                            padding: const EdgeInsets.only(bottom: 10.0),
-                            child: ConfidenceBar(
-                              label: entry.key,
-                              percentage: probPercent,
-                              activeColor: cColor,
-                              height: 8,
-                            ),
-                          );
-                        }),
-                      ],
-                    ),
-                  ),
-                const SizedBox(height: 20),
-
-                // Action Button
-                Container(
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFF059669), Color(0xFF06B6D4)],
-                    ),
-                    borderRadius: BorderRadius.circular(14),
-                    boxShadow: [
-                      BoxShadow(
-                        color: primaryColor.withAlpha(50),
-                        blurRadius: 16,
-                        offset: const Offset(0, 4),
+                  if (result.wasteDetail.recommendations.isNotEmpty)
+                    AppPanel(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Langkah penanganan', style: appText(size: 14, weight: FontWeight.w800)),
+                          const SizedBox(height: 10),
+                          ...result.wasteDetail.recommendations.asMap().entries.map((entry) {
+                            final idx = entry.key;
+                            final tip = entry.value;
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 8.0),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Container(
+                                    width: 20,
+                                    height: 20,
+                                    color: AppColors.signal,
+                                    alignment: Alignment.center,
+                                    child: Text(
+                                      '${idx + 1}',
+                                      style: appText(size: 10, weight: FontWeight.w800),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      tip,
+                                      style: appText(size: 12, color: AppColors.ink, height: 1.45),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          }),
+                        ],
                       ),
-                    ],
-                  ),
-                  child: ElevatedButton.icon(
+                    ),
+                  const SizedBox(height: 12),
+
+                  if (sortedProbabilities.isNotEmpty)
+                    AppPanel(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Peluang tiap kategori', style: appText(size: 14, weight: FontWeight.w800)),
+                          const SizedBox(height: 12),
+                          ...sortedProbabilities.map((entry) {
+                            final isTop = entry.key == result.className;
+                            final cColor = WasteGuideCategory.getColorForClass(entry.key);
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 9.0),
+                              child: ConfidenceBar(
+                                label: WasteGuideCategory.getIndoNameForClass(entry.key),
+                                percentage: entry.value * 100,
+                                activeColor: isTop ? cColor : AppColors.ink.withAlpha(60),
+                                height: 8,
+                              ),
+                            );
+                          }),
+                        ],
+                      ),
+                    ),
+                  const SizedBox(height: 18),
+
+                  AppPrimaryButton(
+                    label: 'Pindai sampah lain',
+                    icon: Icons.camera_alt_outlined,
                     onPressed: () {
                       Navigator.pop(context);
                       onScanAgain();
                     },
-                    icon: const Icon(Icons.camera_alt_outlined),
-                    label: const Text(
-                      'Scan Sampah Lainnya',
-                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-                    ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.transparent,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                      elevation: 0,
-                      shadowColor: Colors.transparent,
-                    ),
                   ),
-                ),
-                const SizedBox(height: 24),
-              ]),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

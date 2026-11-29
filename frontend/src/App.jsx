@@ -6,10 +6,10 @@ import PredictionHistory from './components/PredictionHistory';
 import ClassGuide from './components/ClassGuide';
 import AuthModal from './components/AuthModal';
 import Rewards from './components/Rewards';
-import { 
-  predictWaste, 
-  getHistory, 
-  clearHistory, 
+import {
+  predictWaste,
+  getHistory,
+  clearHistory,
   checkBackendHealth,
   getStoredUser,
   getProfile,
@@ -27,7 +27,7 @@ export default function App() {
   const [historyData, setHistoryData] = useState({ total: 0, items: [] });
   const [isHistoryLoading, setIsHistoryLoading] = useState(false);
   const [backendStatus, setBackendStatus] = useState({ online: false });
-  
+
   // User Authentication States
   const [currentUser, setCurrentUser] = useState(() => getStoredUser());
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
@@ -51,14 +51,12 @@ export default function App() {
     }
   };
 
-  // Periksa koneksi backend, ambil profil terbaru, dan muat riwayat
   useEffect(() => {
     checkHealth();
     verifyAuthSession();
     fetchHistory();
   }, []);
 
-  // Sinkronkan rewards saat user berganti (login/logout) — backend jika login
   useEffect(() => {
     refreshRewards();
   }, [currentUser]);
@@ -97,18 +95,16 @@ export default function App() {
       const result = await predictWaste(file);
       setPredictionResult(result);
 
-      // Rewards: backend permanen jika login, fallback localStorage jika tamu (hindari double)
       try {
         if (currentUser && result.reward_points_earned != null) {
-          // Backend sudah beri poin (+streak). Refresh dari server & notif level-up
           const prevPoints = rewardsState?.points ?? 0;
           const prevLvl = getLevelInfo(prevPoints).level;
           const newTotal = result.reward_total_points ?? prevPoints + result.reward_points_earned;
           const newLvl = getLevelInfo(newTotal).level;
           if (newLvl > prevLvl) {
-            showToast(`+${result.reward_points_earned} poin! Naik ke ${getLevelInfo(newTotal).title} Lv.${newLvl} 🎉`);
+            showToast(`+${result.reward_points_earned} poin. Naik ke ${getLevelInfo(newTotal).title} Lv.${newLvl}.`);
           } else {
-            setRewardsToast(`+${result.reward_points_earned} poin untuk ${result.predicted_class}!`);
+            setRewardsToast(`+${result.reward_points_earned} poin untuk ${result.predicted_class}.`);
             setTimeout(() => setRewardsToast(null), 4000);
           }
           refreshRewards();
@@ -116,31 +112,28 @@ export default function App() {
           const rewardRes = handleClassificationReward(currentUser, result);
           setRewardsState(rewardRes.state);
           if (rewardRes.leveledUp) {
-            showToast(`+${rewardRes.amount} poin! Naik ke ${rewardRes.newLevelInfo.title} Lv.${rewardRes.newLevelInfo.level} 🎉`);
+            showToast(`+${rewardRes.amount} poin. Naik ke ${rewardRes.newLevelInfo.title} Lv.${rewardRes.newLevelInfo.level}.`);
           } else {
-            setRewardsToast(`+${rewardRes.amount} poin untuk ${result.predicted_class}!`);
+            setRewardsToast(`+${rewardRes.amount} poin untuk ${result.predicted_class}.`);
             setTimeout(() => setRewardsToast(null), 4000);
           }
         } else {
-          // Login tapi backend belum return poin (mis. error) -> refresh
           refreshRewards();
         }
       } catch (e) {
         console.warn('Rewards error:', e);
       }
-      
-      // Refresh riwayat setelah klasifikasi baru berhasil
+
       fetchHistory();
 
-      // Scroll ke hasil
       setTimeout(() => {
-        resultRef.current?.scrollIntoView({ behavior: 'smooth' });
+        resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }, 100);
     } catch (err) {
       console.error('Klasifikasi gagal:', err);
       setErrorMessage(
         err.message.includes('Failed to fetch')
-          ? 'Tidak dapat terhubung ke Backend FastAPI di port 8000. Pastikan server backend sudah aktif.'
+          ? 'Tidak dapat terhubung ke backend FastAPI di port 8000. Pastikan server backend sudah aktif.'
           : err.message
       );
     } finally {
@@ -149,10 +142,10 @@ export default function App() {
   };
 
   const handleClearHistory = async () => {
-    const confirmText = currentUser 
+    const confirmText = currentUser
       ? `Apakah Anda yakin ingin menghapus seluruh riwayat klasifikasi akun @${currentUser.username}?`
       : 'Apakah Anda yakin ingin menghapus seluruh riwayat klasifikasi?';
-      
+
     if (!window.confirm(confirmText)) {
       return;
     }
@@ -167,15 +160,15 @@ export default function App() {
 
   const handleAuthSuccess = (user, message) => {
     setCurrentUser(user);
-    showToast(message || `Selamat datang, ${user.full_name || user.username}!`);
-    fetchHistory(); // Ambil riwayat khusus user yang login
+    showToast(message || `Selamat datang, ${user.full_name || user.username}.`);
+    fetchHistory();
   };
 
   const handleLogout = () => {
     logoutUser();
     setCurrentUser(null);
     showToast('Anda telah keluar akun.');
-    fetchHistory(); // Muat ulang riwayat publik
+    fetchHistory();
   };
 
   const showToast = (message) => {
@@ -186,8 +179,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col justify-between selection:bg-eco-500 selection:text-black">
-      {/* Navbar Header */}
+    <div className="flex min-h-screen flex-col bg-concrete text-ink">
       <Navbar
         onNavClick={(tab) => setActiveTab(tab)}
         activeTab={activeTab}
@@ -197,76 +189,75 @@ export default function App() {
         rewardsState={rewardsState}
       />
 
-      {/* Main Container */}
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 w-full flex-grow space-y-8">
-        {/* Success Toast Banner */}
-        {successToast && (
-          <div className="p-3.5 rounded-xl bg-emerald-950/80 border border-emerald-600/50 text-emerald-200 text-sm flex items-center justify-between shadow-lg animate-fadeIn">
-            <div className="flex items-center space-x-2.5">
-              <span className="text-lg">✅</span>
-              <span>{successToast}</span>
-            </div>
-            <button
-              onClick={() => setSuccessToast(null)}
-              className="text-emerald-400 hover:text-white text-xs px-2 py-0.5 rounded bg-emerald-900/40"
-            >
-              ✕
-            </button>
-          </div>
-        )}
-
-        {/* Rewards Earned Toast */}
-        {rewardsToast && (
-          <div className="p-3.5 rounded-xl bg-gradient-to-r from-amber-600 to-orange-500 text-white text-sm flex items-center justify-between shadow-lg border border-amber-400/40 animate-fadeIn">
-            <div className="flex items-center space-x-2.5">
-              <span className="text-lg">⭐</span>
-              <span className="font-semibold">{rewardsToast}</span>
+      <main className="mx-auto w-full max-w-6xl flex-grow space-y-6 px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
+        {/* Notifikasi */}
+        <div className="space-y-2.5">
+          {successToast && (
+            <div className="flex items-center justify-between gap-3 border-2 border-ink bg-panel p-3 animate-fadeIn">
+              <div className="flex items-center gap-2.5">
+                <span className="h-5 w-1.5 shrink-0 bg-organic" aria-hidden="true" />
+                <span className="text-small font-semibold">{successToast}</span>
+              </div>
               <button
-                onClick={() => setActiveTab('rewards')}
-                className="ml-2 px-2.5 py-1 rounded-full bg-white/20 hover:bg-white/30 text-xs font-bold border border-white/30"
+                type="button"
+                onClick={() => setSuccessToast(null)}
+                className="shrink-0 border-2 border-ink/15 px-2 py-0.5 text-micro font-bold text-ink-soft transition-colors hover:border-ink hover:text-ink"
               >
-                Lihat Rewards →
+                Tutup
               </button>
             </div>
-            <button
-              onClick={() => setRewardsToast(null)}
-              className="text-white/80 hover:text-white text-xs px-2 py-0.5 rounded bg-black/20"
-            >
-              ✕
-            </button>
-          </div>
-        )}
+          )}
 
-        {/* Error Notification Banner */}
-        {errorMessage && (
-          <div className="p-4 rounded-xl bg-red-950/80 border border-red-800/80 text-red-200 text-sm flex items-start justify-between shadow-lg">
-            <div className="flex items-start space-x-3">
-              <span className="text-xl">⚠️</span>
-              <div>
-                <strong className="block font-semibold">Gagal Memproses:</strong>
-                <span>{errorMessage}</span>
+          {rewardsToast && (
+            <div className="flex flex-wrap items-center justify-between gap-3 border-2 border-ink bg-signal p-3 animate-fadeIn">
+              <span className="text-small font-extrabold">{rewardsToast}</span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('rewards')}
+                  className="border-2 border-ink bg-ink px-2.5 py-1 text-micro font-bold text-panel transition-colors hover:bg-ink-soft focus-on-dark"
+                >
+                  Lihat poin
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRewardsToast(null)}
+                  className="px-1.5 py-1 text-micro font-bold text-ink/70 hover:text-ink"
+                  aria-label="Tutup notifikasi poin"
+                >
+                  Tutup
+                </button>
               </div>
             </div>
-            <button
-              onClick={() => setErrorMessage(null)}
-              className="text-red-400 hover:text-white text-xs px-2 py-1 rounded bg-red-900/40"
-            >
-              Tutup
-            </button>
-          </div>
-        )}
+          )}
+
+          {errorMessage && (
+            <div className="flex items-start justify-between gap-3 border-2 border-brick bg-panel p-3.5">
+              <div className="flex items-start gap-2.5">
+                <span className="mt-0.5 h-5 w-1.5 shrink-0 bg-brick" aria-hidden="true" />
+                <div>
+                  <strong className="block text-small font-extrabold text-brick">Gagal memproses</strong>
+                  <span className="text-small text-ink">{errorMessage}</span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setErrorMessage(null)}
+                className="shrink-0 border-2 border-brick px-2 py-0.5 text-micro font-bold text-brick transition-colors hover:bg-brick hover:text-panel"
+              >
+                Tutup
+              </button>
+            </div>
+          )}
+        </div>
 
         {/* Tab 1: Scanner & Klasifikasi */}
         {activeTab === 'scanner' && (
-          <div className="space-y-8">
-            <ImageUploader
-              onClassify={handleClassify}
-              isLoading={isLoading}
-            />
+          <div className="space-y-6">
+            <ImageUploader onClassify={handleClassify} isLoading={isLoading} />
 
-            {/* Prediction Result Section */}
             {predictionResult && (
-              <div ref={resultRef}>
+              <div ref={resultRef} className="scroll-mt-24">
                 <PredictionResult result={predictionResult} />
               </div>
             )}
@@ -285,10 +276,8 @@ export default function App() {
           />
         )}
 
-        {/* Tab 3: Panduan 6 Kelas Sampah */}
-        {activeTab === 'classes' && (
-          <ClassGuide />
-        )}
+        {/* Tab 3: Panduan 12 Kelas Sampah */}
+        {activeTab === 'classes' && <ClassGuide />}
 
         {/* Tab 4: Rewards */}
         {activeTab === 'rewards' && (
@@ -301,22 +290,18 @@ export default function App() {
         )}
       </main>
 
-      {/* Auth Modal (Login & Register) */}
       <AuthModal
         isOpen={isAuthModalOpen}
         onClose={() => setIsAuthModalOpen(false)}
         onAuthSuccess={handleAuthSuccess}
       />
 
-      {/* Footer */}
-      <footer className="border-t border-forest-border bg-forest-dark/95 py-6 mt-12 text-center text-xs text-slate-500">
-        <div className="max-w-5xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div>
-            WasteAI &bull; FastAPI (Python) &bull; React + Vite &bull; Tailwind CSS &bull; TensorFlow &bull; SQLite
-          </div>
-          <div>
-            Proyek Tugas Besar Klasifikasi Sampah Cerdas &copy; 2026
-          </div>
+      <footer className="mt-8 border-t-2 border-ink">
+        <div className="mx-auto flex w-full max-w-6xl flex-col items-start justify-between gap-2 px-4 py-6 text-micro text-ink-soft sm:flex-row sm:items-center sm:px-6 lg:px-8">
+          <span className="font-semibold">
+            WasteAI, klasifikasi sampah dengan TensorFlow, FastAPI, dan React.
+          </span>
+          <span className="font-semibold">Proyek tugas besar, 2026.</span>
         </div>
       </footer>
     </div>

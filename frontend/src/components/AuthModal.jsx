@@ -1,13 +1,14 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { loginUser, registerUser } from '../services/api';
 
+const inputCls = 'w-full border-2 border-ink bg-panel px-3 py-2 text-sm text-ink placeholder:text-ink-soft/50 focus:outline-none focus:ring-2 focus:ring-signal';
+
 export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
-  const [activeTab, setActiveTab] = useState('login'); // 'login' | 'register'
+  const [activeTab, setActiveTab] = useState('login');
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState(null);
 
-  // Form states
   const [loginForm, setLoginForm] = useState({
     username_or_email: '',
     password: '',
@@ -20,6 +21,15 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
     password: '',
     confirmPassword: '',
   });
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -86,239 +96,225 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fadeIn">
-      {/* Modal Card */}
-      <div 
-        className="relative w-full max-w-md bg-forest-card/95 border border-forest-border rounded-2xl shadow-2xl p-6 sm:p-8 backdrop-blur-xl text-white"
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-ink/60 p-4 animate-fadeIn"
+      onClick={onClose}
+    >
+      <div
+        className="relative my-auto w-full max-w-md border-2 border-ink bg-panel shadow-[10px_10px_0_0_#17231E]"
         onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="auth-title"
       >
-        {/* Close Button */}
         <button
+          type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-forest-dark/80 transition-colors"
-          title="Tutup"
+          className="absolute right-3 top-3 grid h-8 w-8 place-items-center border-2 border-ink/15 text-ink-soft transition-colors hover:border-ink hover:text-ink"
+          aria-label="Tutup"
         >
-          <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <line x1="18" y1="6" x2="6" y2="18"></line>
-            <line x1="6" y1="6" x2="18" y2="18"></line>
+          <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
           </svg>
         </button>
 
-        {/* Modal Header */}
-        <div className="text-center mb-6">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-eco-500 to-teal-400 flex items-center justify-center mx-auto mb-3 shadow-lg shadow-eco-500/25">
-            <svg className="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-              <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path>
-              <circle cx="12" cy="7" r="4"></circle>
-            </svg>
+        <div className="border-b-2 border-ink p-6 pb-5">
+          <div className="flex items-center gap-2.5">
+            <span className="grid h-9 w-9 place-items-center border-2 border-ink bg-ink text-signal">
+              <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+                <circle cx="12" cy="7" r="4" />
+              </svg>
+            </span>
+            <span className="archivo-expanded text-base font-extrabold tracking-tight">WASTEAI</span>
           </div>
-          <h2 className="text-2xl font-bold tracking-tight text-white">
-            {activeTab === 'login' ? 'Masuk ke WasteAI' : 'Buat Akun Baru'}
+          <h2 id="auth-title" className="mt-4 text-2xl font-extrabold leading-tight">
+            {activeTab === 'login' ? 'Masuk ke akun Anda' : 'Buat akun baru'}
           </h2>
-          <p className="text-xs sm:text-sm text-slate-400 mt-1">
+          <p className="mt-1 text-small text-ink-soft">
             {activeTab === 'login'
-              ? 'Kelola riwayat dan pantau aktivitas klasifikasi sampah Anda.'
-              : 'Daftar sekarang untuk menyimpan riwayat klasifikasi Anda secara aman.'}
+              ? 'Riwayat dan poin tersimpan permanen setelah masuk.'
+              : 'Simpan riwayat klasifikasi dan poin di semua perangkat.'}
           </p>
         </div>
 
-        {/* Tab Switcher */}
-        <div className="grid grid-cols-2 p-1 bg-forest-dark/90 rounded-xl border border-forest-border mb-6">
-          <button
-            type="button"
-            onClick={() => { setActiveTab('login'); setErrorMessage(null); }}
-            className={`py-2 text-sm font-semibold rounded-lg transition-all ${
-              activeTab === 'login'
-                ? 'bg-eco-600 text-white shadow-md shadow-eco-600/30'
-                : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            Masuk
-          </button>
-          <button
-            type="button"
-            onClick={() => { setActiveTab('register'); setErrorMessage(null); }}
-            className={`py-2 text-sm font-semibold rounded-lg transition-all ${
-              activeTab === 'register'
-                ? 'bg-eco-600 text-white shadow-md shadow-eco-600/30'
-                : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            Daftar Akun
-          </button>
-        </div>
-
-        {/* Error Alert */}
-        {errorMessage && (
-          <div className="mb-5 p-3 rounded-xl bg-red-950/80 border border-red-800/80 text-red-200 text-xs flex items-start space-x-2">
-            <span className="text-base">⚠️</span>
-            <span className="flex-1 leading-relaxed">{errorMessage}</span>
+        <div className="p-6">
+          {/* Tab switcher */}
+          <div className="mb-5 grid grid-cols-2 border-2 border-ink">
+            <button
+              type="button"
+              onClick={() => { setActiveTab('login'); setErrorMessage(null); }}
+              className={`py-2 text-sm font-bold transition-colors ${
+                activeTab === 'login' ? 'bg-ink text-panel' : 'bg-panel text-ink-soft hover:text-ink'
+              }`}
+            >
+              Masuk
+            </button>
+            <button
+              type="button"
+              onClick={() => { setActiveTab('register'); setErrorMessage(null); }}
+              className={`border-l-2 border-ink py-2 text-sm font-bold transition-colors ${
+                activeTab === 'register' ? 'bg-ink text-panel' : 'bg-panel text-ink-soft hover:text-ink'
+              }`}
+            >
+              Daftar
+            </button>
           </div>
-        )}
 
-        {/* Form Masuk (Login) */}
-        {activeTab === 'login' && (
-          <form onSubmit={handleLoginSubmit} className="space-y-4">
-            <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1.5">
-                Username atau Alamat Email
-              </label>
-              <div className="relative">
+          {errorMessage && (
+            <div className="mb-5 border-2 border-brick bg-brick/10 p-3 text-small font-semibold text-brick">
+              {errorMessage}
+            </div>
+          )}
+
+          {activeTab === 'login' && (
+            <form onSubmit={handleLoginSubmit} className="space-y-4">
+              <div>
+                <label htmlFor="login-id" className="mb-1.5 block text-micro font-bold text-ink-soft">
+                  Username atau email
+                </label>
                 <input
+                  id="login-id"
                   type="text"
                   required
-                  placeholder="contoh: user123 atau user@mail.com"
+                  placeholder="contoh: user123"
                   value={loginForm.username_or_email}
                   onChange={(e) => setLoginForm({ ...loginForm, username_or_email: e.target.value })}
-                  className="w-full px-3.5 py-2.5 bg-forest-dark/80 border border-forest-border rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-eco-500 focus:ring-1 focus:ring-eco-500 transition-colors"
+                  className={inputCls}
                 />
               </div>
-            </div>
 
-            <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1.5">
-                Kata Sandi
-              </label>
-              <div className="relative">
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  required
-                  placeholder="Masukkan kata sandi..."
-                  value={loginForm.password}
-                  onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })}
-                  className="w-full px-3.5 py-2.5 bg-forest-dark/80 border border-forest-border rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-eco-500 focus:ring-1 focus:ring-eco-500 transition-colors pr-10"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-200 text-xs"
-                >
-                  {showPassword ? 'Sembunyi' : 'Lihat'}
-                </button>
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="w-full mt-2 py-2.5 px-4 rounded-xl bg-gradient-to-r from-eco-600 to-emerald-500 hover:from-eco-500 hover:to-emerald-400 text-white font-semibold text-sm shadow-lg shadow-eco-500/25 transition-all flex items-center justify-center space-x-2 disabled:opacity-50"
-            >
-              {isLoading ? (
-                <>
-                  <svg className="animate-spin h-4 w-4 text-white" viewBox="0 0 24 24" fill="none">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
-                  </svg>
-                  <span>Memproses...</span>
-                </>
-              ) : (
-                <span>Masuk Sekarang</span>
-              )}
-            </button>
-          </form>
-        )}
-
-        {/* Form Pendaftaran (Register) */}
-        {activeTab === 'register' && (
-          <form onSubmit={handleRegisterSubmit} className="space-y-3.5">
-            <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">
-                Nama Lengkap (Opsional)
-              </label>
-              <input
-                type="text"
-                placeholder="Nama Anda..."
-                value={registerForm.full_name}
-                onChange={(e) => setRegisterForm({ ...registerForm, full_name: e.target.value })}
-                className="w-full px-3 py-2 bg-forest-dark/80 border border-forest-border rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-eco-500 focus:ring-1 focus:ring-eco-500 transition-colors"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">
-                  Username *
+                <label htmlFor="login-pass" className="mb-1.5 block text-micro font-bold text-ink-soft">
+                  Kata sandi
+                </label>
+                <div className="relative">
+                  <input
+                    id="login-pass"
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    placeholder="Masukkan kata sandi"
+                    value={loginForm.password}
+                    onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })}
+                    className={`${inputCls} pr-16`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 px-1 text-micro font-bold text-ink-soft hover:text-ink"
+                  >
+                    {showPassword ? 'Sembunyikan' : 'Lihat'}
+                  </button>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={isLoading}
+                className="mt-1 w-full border-2 border-ink bg-signal py-2.5 text-sm font-extrabold text-ink transition-colors hover:bg-signal-deep disabled:opacity-50"
+              >
+                {isLoading ? 'Memproses…' : 'Masuk'}
+              </button>
+            </form>
+          )}
+
+          {activeTab === 'register' && (
+            <form onSubmit={handleRegisterSubmit} className="space-y-3.5">
+              <div>
+                <label htmlFor="reg-name" className="mb-1.5 block text-micro font-bold text-ink-soft">
+                  Nama lengkap, opsional
                 </label>
                 <input
+                  id="reg-name"
                   type="text"
-                  required
-                  placeholder="contoh: budi99"
-                  value={registerForm.username}
-                  onChange={(e) => setRegisterForm({ ...registerForm, username: e.target.value })}
-                  className="w-full px-3 py-2 bg-forest-dark/80 border border-forest-border rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-eco-500 focus:ring-1 focus:ring-eco-500 transition-colors"
+                  placeholder="Nama Anda"
+                  value={registerForm.full_name}
+                  onChange={(e) => setRegisterForm({ ...registerForm, full_name: e.target.value })}
+                  className={inputCls}
                 />
               </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="reg-user" className="mb-1.5 block text-micro font-bold text-ink-soft">
+                    Username
+                  </label>
+                  <input
+                    id="reg-user"
+                    type="text"
+                    required
+                    placeholder="budi99"
+                    value={registerForm.username}
+                    onChange={(e) => setRegisterForm({ ...registerForm, username: e.target.value })}
+                    className={inputCls}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="reg-email" className="mb-1.5 block text-micro font-bold text-ink-soft">
+                    Email
+                  </label>
+                  <input
+                    id="reg-email"
+                    type="email"
+                    required
+                    placeholder="nama@domain.com"
+                    value={registerForm.email}
+                    onChange={(e) => setRegisterForm({ ...registerForm, email: e.target.value })}
+                    className={inputCls}
+                  />
+                </div>
+              </div>
+
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">
-                  Email *
+                <label htmlFor="reg-pass" className="mb-1.5 block text-micro font-bold text-ink-soft">
+                  Kata sandi, minimal 6 karakter
+                </label>
+                <div className="relative">
+                  <input
+                    id="reg-pass"
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    placeholder="Buat kata sandi"
+                    value={registerForm.password}
+                    onChange={(e) => setRegisterForm({ ...registerForm, password: e.target.value })}
+                    className={`${inputCls} pr-16`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 px-1 text-micro font-bold text-ink-soft hover:text-ink"
+                  >
+                    {showPassword ? 'Sembunyikan' : 'Lihat'}
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="reg-confirm" className="mb-1.5 block text-micro font-bold text-ink-soft">
+                  Konfirmasi kata sandi
                 </label>
                 <input
-                  type="email"
-                  required
-                  placeholder="nama@domain.com"
-                  value={registerForm.email}
-                  onChange={(e) => setRegisterForm({ ...registerForm, email: e.target.value })}
-                  className="w-full px-3 py-2 bg-forest-dark/80 border border-forest-border rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-eco-500 focus:ring-1 focus:ring-eco-500 transition-colors"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">
-                Kata Sandi (Min. 6 Karakter) *
-              </label>
-              <div className="relative">
-                <input
+                  id="reg-confirm"
                   type={showPassword ? 'text' : 'password'}
                   required
-                  placeholder="Buat kata sandi..."
-                  value={registerForm.password}
-                  onChange={(e) => setRegisterForm({ ...registerForm, password: e.target.value })}
-                  className="w-full px-3 py-2 bg-forest-dark/80 border border-forest-border rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-eco-500 focus:ring-1 focus:ring-eco-500 transition-colors pr-10"
+                  placeholder="Ulangi kata sandi"
+                  value={registerForm.confirmPassword}
+                  onChange={(e) => setRegisterForm({ ...registerForm, confirmPassword: e.target.value })}
+                  className={inputCls}
                 />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-200 text-xs"
-                >
-                  {showPassword ? 'Sembunyi' : 'Lihat'}
-                </button>
               </div>
-            </div>
 
-            <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">
-                Konfirmasi Kata Sandi *
-              </label>
-              <input
-                type={showPassword ? 'text' : 'password'}
-                required
-                placeholder="Ulangi kata sandi..."
-                value={registerForm.confirmPassword}
-                onChange={(e) => setRegisterForm({ ...registerForm, confirmPassword: e.target.value })}
-                className="w-full px-3 py-2 bg-forest-dark/80 border border-forest-border rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-eco-500 focus:ring-1 focus:ring-eco-500 transition-colors"
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="w-full mt-2 py-2.5 px-4 rounded-xl bg-gradient-to-r from-eco-600 to-emerald-500 hover:from-eco-500 hover:to-emerald-400 text-white font-semibold text-sm shadow-lg shadow-eco-500/25 transition-all flex items-center justify-center space-x-2 disabled:opacity-50"
-            >
-              {isLoading ? (
-                <>
-                  <svg className="animate-spin h-4 w-4 text-white" viewBox="0 0 24 24" fill="none">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
-                  </svg>
-                  <span>Mendaftarkan...</span>
-                </>
-              ) : (
-                <span>Buat Akun & Masuk</span>
-              )}
-            </button>
-          </form>
-        )}
+              <button
+                type="submit"
+                disabled={isLoading}
+                className="mt-1 w-full border-2 border-ink bg-signal py-2.5 text-sm font-extrabold text-ink transition-colors hover:bg-signal-deep disabled:opacity-50"
+              >
+                {isLoading ? 'Mendaftarkan…' : 'Buat akun'}
+              </button>
+            </form>
+          )}
+        </div>
       </div>
     </div>
   );

@@ -15,6 +15,20 @@ LEVELS = [
 ]
 
 CLASS_POINTS = {
+    # 12 Kategori Baru
+    "battery": 20,
+    "biological": 10,
+    "brown-glass": 14,
+    "cardboard": 12,
+    "clothes": 15,
+    "green-glass": 14,
+    "metal": 14,
+    "paper": 12,
+    "plastic": 15,
+    "shoes": 16,
+    "trash": 8,
+    "white-glass": 14,
+    # Fallback kapital
     "Plastic": 15,
     "Metal": 14,
     "Glass": 14,

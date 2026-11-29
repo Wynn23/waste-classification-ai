@@ -1,239 +1,297 @@
 import 'package:flutter/material.dart';
 import '../models/waste_guide_model.dart';
-import '../widgets/glass_card.dart';
+import '../theme/app_theme.dart';
 
-class GuideScreen extends StatelessWidget {
+class GuideScreen extends StatefulWidget {
   const GuideScreen({super.key});
 
   @override
+  State<GuideScreen> createState() => _GuideScreenState();
+}
+
+class _GuideScreenState extends State<GuideScreen> {
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
+  String _selectedGroup = 'Semua';
+
+  final List<String> _filterGroups = [
+    'Semua',
+    'Daur Ulang',
+    'Organik',
+    'B3 & Khusus',
+    'Residu',
+  ];
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final categories = WasteGuideCategory.getCategories();
+    final allCategories = WasteGuideCategory.getCategories();
+
+    final filteredCategories = allCategories.where((cat) {
+      final matchesGroup = _selectedGroup == 'Semua' || cat.typeGroup == _selectedGroup;
+      if (!matchesGroup) return false;
+
+      if (_searchQuery.trim().isEmpty) return true;
+      final query = _searchQuery.toLowerCase();
+      final inName = cat.name.toLowerCase().contains(query);
+      final inIndo = cat.indoName.toLowerCase().contains(query);
+      final inDesc = cat.description.toLowerCase().contains(query);
+      final inExamples = cat.examples.any((ex) => ex.toLowerCase().contains(query));
+      return inName || inIndo || inDesc || inExamples;
+    }).toList();
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0B1120),
-      body: CustomScrollView(
-        slivers: [
-          SliverAppBar(
-            expandedHeight: 100,
-            floating: false,
-            pinned: true,
-            backgroundColor: const Color(0xFF0B1120),
-            automaticallyImplyLeading: false,
-            flexibleSpace: FlexibleSpaceBar(
-              background: Container(
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      Color(0xFF1E3A5F),
-                      Color(0xFF0B1120),
-                    ],
-                  ),
-                ),
+      backgroundColor: AppColors.concrete,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            Container(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+              decoration: const BoxDecoration(
+                border: Border(bottom: BorderSide(color: AppColors.ink, width: 2)),
               ),
-              titlePadding: const EdgeInsets.only(left: 16, bottom: 14),
-              title: Row(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  ShaderMask(
-                    shaderCallback: (bounds) => const LinearGradient(
-                      colors: [Color(0xFF059669), Color(0xFF06B6D4)],
-                    ).createShader(bounds),
-                    child: const Icon(Icons.menu_book, color: Colors.white, size: 22),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Indeks material', style: appText(size: 22, weight: FontWeight.w800, letterSpacing: -0.5)),
+                        const SizedBox(height: 3),
+                        Text(
+                          'Dua belas kategori yang dikenali model, lengkap dengan waktu urai dan cara memilah.',
+                          style: appText(size: 11, color: AppColors.inkSoft, height: 1.4),
+                        ),
+                      ],
+                    ),
                   ),
                   const SizedBox(width: 10),
-                  const Text(
-                    'Panduan Pemilahan',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17, color: Colors.white),
+                  AppTag(label: '${allCategories.length} kelas', color: AppColors.ink),
+                ],
+              ),
+            ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+                children: [
+                  TextField(
+                    controller: _searchController,
+                    onChanged: (val) => setState(() => _searchQuery = val),
+                    style: appText(size: 13),
+                    decoration: InputDecoration(
+                      hintText: 'Cari kategori atau contoh, mis. botol, kardus',
+                      prefixIcon: const Icon(Icons.search, size: 20),
+                      suffixIcon: _searchQuery.isNotEmpty
+                          ? IconButton(
+                              icon: const Icon(Icons.close, size: 18),
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() => _searchQuery = '');
+                              },
+                            )
+                          : null,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: _filterGroups.map((group) {
+                        final isSelected = _selectedGroup == group;
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 7.0),
+                          child: _FilterChip(
+                            label: group,
+                            selected: isSelected,
+                            onTap: () => setState(() => _selectedGroup = group),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  if (filteredCategories.isEmpty)
+                    AppEmptyState(
+                      icon: Icons.search_off,
+                      title: 'Kategori tidak ditemukan',
+                      message: _searchQuery.isEmpty
+                          ? 'Belum ada kategori pada grup ini.'
+                          : 'Coba kata kunci lain seperti kertas, botol, baterai, atau sayur.',
+                    )
+                  else
+                    ...filteredCategories.map(_buildCategoryCard),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCategoryCard(WasteGuideCategory cat) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10.0),
+      child: AppPanel(
+        padding: EdgeInsets.zero,
+        child: Theme(
+          data: Theme.of(context).copyWith(
+            dividerColor: Colors.transparent,
+            splashColor: AppColors.signal.withAlpha(40),
+            highlightColor: AppColors.signal.withAlpha(20),
+          ),
+          child: ExpansionTile(
+            tilePadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 14),
+            iconColor: AppColors.ink,
+            collapsedIconColor: AppColors.inkSoft,
+            shape: const Border(),
+            collapsedShape: const Border(),
+            leading: Container(width: 8, height: 40, color: cat.binColor),
+            title: Text(
+              cat.indoName,
+              style: appText(size: 14, weight: FontWeight.w800, height: 1.2),
+            ),
+            subtitle: Padding(
+              padding: const EdgeInsets.only(top: 3.0),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      cat.name,
+                      style: appText(size: 10, weight: FontWeight.w600, color: AppColors.inkSoft),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  Text(
+                    cat.decomposition,
+                    style: appText(size: 10, weight: FontWeight.w700, color: AppColors.ink),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ),
             ),
-          ),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
-            sliver: SliverList(
-              delegate: SliverChildBuilderDelegate(
-                (context, index) {
-                  final cat = categories[index];
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 14.0),
-                    child: GlassCard(
-                      borderColor: cat.binColor.withAlpha(30),
-                      child: Theme(
-                        data: Theme.of(context).copyWith(
-                          dividerColor: Colors.transparent,
-                          expansionTileTheme: const ExpansionTileThemeData(
-                            iconColor: Color(0xFF94A3B8),
-                            collapsedIconColor: Color(0xFF64748B),
-                          ),
-                        ),
-                        child: ExpansionTile(
-                          tilePadding: EdgeInsets.zero,
-                          childrenPadding: const EdgeInsets.only(top: 10),
-                          leading: Container(
-                            width: 48,
-                            height: 48,
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                colors: [
-                                  cat.binColor.withAlpha(30),
-                                  cat.binColor.withAlpha(10),
-                                ],
-                              ),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: cat.binColor.withAlpha(50)),
-                            ),
-                            child: Center(
-                              child: Text(cat.icon, style: const TextStyle(fontSize: 24)),
-                            ),
-                          ),
-                          title: Text(
-                            cat.name,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16,
-                              color: Colors.white,
-                            ),
-                          ),
-                          subtitle: Row(
-                            children: [
-                              Container(
-                                width: 10,
-                                height: 10,
-                                decoration: BoxDecoration(
-                                  color: cat.binColor,
-                                  shape: BoxShape.circle,
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: cat.binColor.withAlpha(80),
-                                      blurRadius: 6,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                cat.binColorName,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: cat.binColor,
-                                ),
-                              ),
-                            ],
-                          ),
-                          children: [
-                            Text(
-                              cat.description,
-                              style: const TextStyle(fontSize: 13, color: Color(0xFFCBD5E1), height: 1.5),
-                            ),
-                            const SizedBox(height: 12),
-
-                            // Decomposition Time
-                            Container(
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF1E3348),
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: Colors.white.withAlpha(8)),
-                              ),
-                              child: Row(
-                                children: [
-                                  Icon(Icons.timer_outlined, size: 16, color: cat.binColor),
-                                  const SizedBox(width: 8),
-                                  const Text(
-                                    'Waktu Penguraian: ',
-                                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFFCBD5E1)),
-                                  ),
-                                  Expanded(
-                                    child: Text(
-                                      cat.decomposition,
-                                      style: TextStyle(fontSize: 12, color: cat.binColor, fontWeight: FontWeight.bold),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-
-                            // Examples
-                            const Align(
-                              alignment: Alignment.centerLeft,
-                              child: Text(
-                                'Contoh Barang:',
-                                style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.white),
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Wrap(
-                              spacing: 6,
-                              runSpacing: 6,
-                              children: cat.examples
-                                  .map(
-                                    (ex) => Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                                      decoration: BoxDecoration(
-                                        color: cat.binColor.withAlpha(15),
-                                        borderRadius: BorderRadius.circular(8),
-                                        border: Border.all(color: cat.binColor.withAlpha(30)),
-                                      ),
-                                      child: Text(
-                                        ex,
-                                        style: TextStyle(fontSize: 11, color: cat.binColor, fontWeight: FontWeight.w600),
-                                      ),
-                                    ),
-                                  )
-                                  .toList(),
-                            ),
-                            const SizedBox(height: 12),
-
-                            // Tips 3R
-                            const Align(
-                              alignment: Alignment.centerLeft,
-                              child: Text(
-                                'Panduan Pengelolaan (3R):',
-                                style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.white),
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            ...cat.tips.map(
-                              (tip) => Padding(
-                                padding: const EdgeInsets.only(bottom: 6.0),
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Container(
-                                      margin: const EdgeInsets.only(top: 3),
-                                      width: 6,
-                                      height: 6,
-                                      decoration: BoxDecoration(
-                                        color: cat.binColor,
-                                        shape: BoxShape.circle,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: Text(
-                                        tip,
-                                        style: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8), height: 1.4),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
+            children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  cat.description,
+                  style: appText(size: 12, color: AppColors.inkSoft, height: 1.5),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(border: Border.all(color: AppColors.ink.withAlpha(50), width: 1.5)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(width: 8, height: 8, color: cat.binColor),
+                        const SizedBox(width: 8),
+                        Text('Wadah', style: appText(size: 11, weight: FontWeight.w800, color: AppColors.inkSoft)),
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+                    Text(cat.binColorName, style: appText(size: 12, weight: FontWeight.w700)),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text('Contoh barang', style: appText(size: 11, weight: FontWeight.w800, color: AppColors.inkSoft)),
+              ),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: cat.examples.map((ex) {
+                  return Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(border: Border.all(color: AppColors.ink.withAlpha(45), width: 1.2)),
+                    child: Text(ex, style: appText(size: 10, weight: FontWeight.w600)),
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 14),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text('Cara memilah', style: appText(size: 11, weight: FontWeight.w800, color: AppColors.inkSoft)),
+              ),
+              const SizedBox(height: 6),
+              ...cat.tips.asMap().entries.map((entry) {
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 7.0),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: 18,
+                        height: 18,
+                        color: AppColors.signal,
+                        alignment: Alignment.center,
+                        child: Text('${entry.key + 1}', style: appText(size: 9, weight: FontWeight.w800)),
+                      ),
+                      const SizedBox(width: 9),
+                      Expanded(
+                        child: Text(
+                          entry.value,
+                          style: appText(size: 11, color: AppColors.ink, height: 1.45),
                         ),
                       ),
-                    ),
-                  );
-                },
-                childCount: categories.length,
-              ),
+                    ],
+                  ),
+                );
+              }),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FilterChip extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _FilterChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: selected ? AppColors.ink : AppColors.panel,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+          decoration: BoxDecoration(border: Border.all(color: AppColors.ink, width: 1.5)),
+          child: Text(
+            label,
+            style: appText(
+              size: 11,
+              weight: FontWeight.w700,
+              color: selected ? AppColors.panel : AppColors.ink,
             ),
           ),
-        ],
+        ),
       ),
     );
   }
