@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
-import '../models/prediction_result.dart';
-import '../models/waste_guide_model.dart';
-import '../services/api_service.dart';
+import 'package:provider/provider.dart';
+
+import '../../domain/entities/prediction_result.dart';
+import '../../domain/entities/waste_guide_category.dart';
+import '../providers/history_provider.dart';
 import '../theme/app_theme.dart';
 
 class HistoryScreen extends StatefulWidget {
@@ -12,25 +14,12 @@ class HistoryScreen extends StatefulWidget {
 }
 
 class _HistoryScreenState extends State<HistoryScreen> {
-  List<HistoryItem> _items = [];
-  bool _isLoading = true;
-  String _searchQuery = '';
-
   @override
   void initState() {
     super.initState();
-    _fetchHistory();
-  }
-
-  Future<void> _fetchHistory() async {
-    setState(() => _isLoading = true);
-    final list = await ApiService.getHistory(limit: 50);
-    if (mounted) {
-      setState(() {
-        _items = list;
-        _isLoading = false;
-      });
-    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<HistoryProvider>().load();
+    });
   }
 
   Future<void> _clearHistory() async {
@@ -58,29 +47,23 @@ class _HistoryScreenState extends State<HistoryScreen> {
       ),
     );
 
-    if (confirmed == true) {
-      setState(() => _isLoading = true);
-      final ok = await ApiService.clearHistory();
-      if (ok) {
-        setState(() => _items = []);
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Riwayat berhasil dibersihkan.')),
-          );
-        }
-      }
-      setState(() => _isLoading = false);
+    if (confirmed != true) return;
+    if (!mounted) return;
+
+    final ok = await context.read<HistoryProvider>().clear();
+    if (ok && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Riwayat berhasil dibersihkan.')),
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final filteredItems = _items.where((item) {
-      if (_searchQuery.isEmpty) return true;
-      final q = _searchQuery.toLowerCase();
-      return item.className.toLowerCase().contains(q) ||
-          item.filename.toLowerCase().contains(q);
-    }).toList();
+    final historyProvider = context.watch<HistoryProvider>();
+    final items = historyProvider.items;
+    final filteredItems = historyProvider.filteredItems;
+    final isSearching = historyProvider.query.isNotEmpty;
 
     return Scaffold(
       backgroundColor: AppColors.concrete,
@@ -100,36 +83,43 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Riwayat klasifikasi', style: appText(size: 22, weight: FontWeight.w800, letterSpacing: -0.5)),
+                        Text('Riwayat klasifikasi',
+                            style: appText(
+                                size: 22,
+                                weight: FontWeight.w800,
+                                letterSpacing: -0.5)),
                         const SizedBox(height: 3),
                         Text(
-                          _items.isEmpty
+                          items.isEmpty
                               ? 'Belum ada hasil tersimpan.'
-                              : '${_items.length} hasil tersimpan di server.',
+                              : '${items.length} hasil tersimpan di server.',
                           style: appText(size: 11, color: AppColors.inkSoft),
                         ),
                       ],
                     ),
                   ),
-                  if (_items.isNotEmpty)
+                  if (items.isNotEmpty)
                     IconButton(
                       onPressed: _clearHistory,
-                      icon: const Icon(Icons.delete_outline, color: AppColors.brick, size: 22),
+                      icon: const Icon(Icons.delete_outline,
+                          color: AppColors.brick, size: 22),
                       tooltip: 'Hapus semua',
                     ),
                 ],
               ),
             ),
             Expanded(
-              child: _isLoading
-                  ? const Center(child: CircularProgressIndicator(color: AppColors.ink))
+              child: historyProvider.isLoading
+                  ? const Center(
+                      child: CircularProgressIndicator(color: AppColors.ink))
                   : Column(
                       children: [
                         Padding(
                           padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
                           child: TextField(
                             style: appText(size: 13),
-                            onChanged: (val) => setState(() => _searchQuery = val),
+                            onChanged: (val) =>
+                                context.read<HistoryProvider>().setQuery(val),
                             decoration: const InputDecoration(
                               hintText: 'Cari nama file atau kategori',
                               prefixIcon: Icon(Icons.search, size: 20),
@@ -140,18 +130,27 @@ class _HistoryScreenState extends State<HistoryScreen> {
                           child: filteredItems.isEmpty
                               ? AppEmptyState(
                                   icon: Icons.receipt_long_outlined,
-                                  title: _searchQuery.isEmpty
+                                  title: !isSearching
                                       ? 'Belum ada yang dipindai'
                                       : 'Tidak ada riwayat yang cocok',
-                                  message: _searchQuery.isEmpty
+                                  message: !isSearching
                                       ? 'Mulai dari satu foto di tab Pemindai. Setiap hasil otomatis tercatat di sini.'
                                       : 'Coba kata kunci lain seperti plastik, kertas, atau nama file.',
                                 )
-                              : ListView.separated(
-                                  padding: const EdgeInsets.fromLTRB(16, 2, 16, 24),
-                                  itemCount: filteredItems.length,
-                                  separatorBuilder: (_, __) => const SizedBox(height: 9),
-                                  itemBuilder: (context, index) => _buildRow(filteredItems[index]),
+                              : RefreshIndicator(
+                                  color: AppColors.ink,
+                                  backgroundColor: AppColors.panel,
+                                  onRefresh: () =>
+                                      context.read<HistoryProvider>().load(),
+                                  child: ListView.separated(
+                                    padding:
+                                        const EdgeInsets.fromLTRB(16, 2, 16, 24),
+                                    itemCount: filteredItems.length,
+                                    separatorBuilder: (_, __) =>
+                                        const SizedBox(height: 9),
+                                    itemBuilder: (context, index) =>
+                                        _buildRow(filteredItems[index]),
+                                  ),
                                 ),
                         ),
                       ],
@@ -210,12 +209,19 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     const SizedBox(height: 6),
                     Row(
                       children: [
-                        Text(time, style: appText(size: 10, weight: FontWeight.w600, color: AppColors.inkSoft)),
+                        Text(time,
+                            style: appText(
+                                size: 10,
+                                weight: FontWeight.w600,
+                                color: AppColors.inkSoft)),
                         const Spacer(),
                         if (item.username != null && item.username!.isNotEmpty)
                           Text(
                             '@${item.username}',
-                            style: appText(size: 10, weight: FontWeight.w800, color: AppColors.ink),
+                            style: appText(
+                                size: 10,
+                                weight: FontWeight.w800,
+                                color: AppColors.ink),
                           ),
                       ],
                     ),

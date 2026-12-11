@@ -1,11 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 
-import 'theme/app_theme.dart';
-import 'screens/home_screen.dart';
-import 'screens/guide_screen.dart';
-import 'screens/history_screen.dart';
-import 'screens/settings_screen.dart';
+import 'data/datasources/auth_remote_data_source.dart';
+import 'data/datasources/local_data_source.dart';
+import 'data/datasources/waste_remote_data_source.dart';
+import 'data/repositories/auth_repository_impl.dart';
+import 'data/repositories/settings_repository_impl.dart';
+import 'data/repositories/waste_repository_impl.dart';
+import 'domain/repositories/auth_repository.dart';
+import 'domain/repositories/settings_repository.dart';
+import 'domain/repositories/waste_repository.dart';
+import 'presentation/providers/auth_provider.dart';
+import 'presentation/providers/history_provider.dart';
+import 'presentation/providers/scan_provider.dart';
+import 'presentation/providers/settings_provider.dart';
+import 'presentation/screens/guide_screen.dart';
+import 'presentation/screens/history_screen.dart';
+import 'presentation/screens/home_screen.dart';
+import 'presentation/screens/settings_screen.dart';
+import 'presentation/theme/app_theme.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -16,7 +30,36 @@ void main() {
     systemNavigationBarColor: AppColors.concrete,
     systemNavigationBarIconBrightness: Brightness.dark,
   ));
-  runApp(const WasteAIApp());
+
+  final localDataSource = LocalDataSource();
+  final wasteRepository = WasteRepositoryImpl(
+    WasteRemoteDataSource(localDataSource),
+  );
+  final authRepository = AuthRepositoryImpl(
+    AuthRemoteDataSource(localDataSource),
+    localDataSource,
+  );
+  final settingsRepository = SettingsRepositoryImpl(localDataSource);
+
+  runApp(
+    MultiProvider(
+      providers: [
+        Provider<WasteRepository>.value(value: wasteRepository),
+        Provider<AuthRepository>.value(value: authRepository),
+        Provider<SettingsRepository>.value(value: settingsRepository),
+        ChangeNotifierProvider(create: (_) => ScanProvider(wasteRepository)),
+        ChangeNotifierProvider(create: (_) => HistoryProvider(wasteRepository)),
+        ChangeNotifierProvider(
+          create: (_) => AuthProvider(authRepository)..loadSavedProfile(),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => SettingsProvider(settingsRepository, wasteRepository)
+            ..load(),
+        ),
+      ],
+      child: const WasteAIApp(),
+    ),
+  );
 }
 
 class WasteAIApp extends StatelessWidget {
@@ -45,6 +88,11 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
   void _navigateToTab(int index) {
     setState(() => _currentIndex = index);
+    if (index == 0) {
+      context.read<SettingsProvider>().refreshHealth();
+    } else if (index == 2) {
+      context.read<HistoryProvider>().load();
+    }
   }
 
   @override
@@ -56,7 +104,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       ),
       const GuideScreen(),
       const HistoryScreen(),
-      SettingsScreen(onStateChange: () => setState(() {})),
+      const SettingsScreen(),
     ];
 
     return Scaffold(

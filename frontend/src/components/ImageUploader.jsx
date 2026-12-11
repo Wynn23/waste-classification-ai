@@ -214,7 +214,7 @@ export default function ImageUploader({ onClassify, isLoading }) {
       </div>
 
       {/* Sorting tray */}
-      <div className="border-2 border-ink bg-panel shadow-[8px_8px_0_0_#17231E]">
+      <div className="border-2 border-ink bg-panel shadow-[8px_8px_0_0_#122A1C]">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b-2 border-ink px-4 py-2.5">
           <span className="text-sm font-extrabold">Baki pemindaian</span>
           <span className="text-micro font-semibold text-ink-soft">JPG, PNG, atau WEBP, maksimal 10 MB</span>
@@ -261,7 +261,7 @@ export default function ImageUploader({ onClassify, isLoading }) {
                   />
                   {isLoading && (
                     <div className="absolute inset-0 flex flex-col items-center justify-center bg-ink/60">
-                      <span className="absolute left-0 right-0 h-[3px] animate-scanSweep bg-signal shadow-[0_0_18px_4px_rgba(242,178,51,0.65)]" />
+                      <span className="absolute left-0 right-0 h-[3px] animate-scanSweep bg-signal shadow-[0_0_18px_4px_rgba(123,192,67,0.65)]" />
                       <span className="relative border-2 border-panel px-3 py-1.5 text-small font-bold text-panel">
                         Menganalisis citra…
                       </span>

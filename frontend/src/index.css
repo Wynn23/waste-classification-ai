@@ -10,6 +10,8 @@
 
   body {
     @apply bg-concrete text-ink font-sans antialiased;
+    background-image: radial-gradient(circle at 50% -10%, rgba(123, 192, 67, 0.14), transparent 55%);
+    background-attachment: fixed;
   }
 
   ::selection {
@@ -17,7 +19,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid #17231E;
+    outline: 2px solid #122A1C;
     outline-offset: 2px;
   }
 
@@ -34,10 +36,10 @@
     height: 10px;
   }
   ::-webkit-scrollbar-track {
-    background: #CCD0C6;
+    background: #D6E5D0;
   }
   ::-webkit-scrollbar-thumb {
-    background: #17231E;
+    background: #122A1C;
   }
 }
 
@@ -56,7 +58,7 @@
     scrollbar-width: none;
   }
   .focus-on-dark:focus-visible {
-    outline-color: #FBFBF7;
+    outline-color: #FCFDF9;
   }
 }
 

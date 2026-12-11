@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
-import '../services/api_service.dart';
-import '../services/storage_service.dart';
+import 'package:provider/provider.dart';
+
+import '../providers/auth_provider.dart';
+import '../providers/settings_provider.dart';
 import '../theme/app_theme.dart';
 import 'auth_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
-  final VoidCallback onStateChange;
-
-  const SettingsScreen({super.key, required this.onStateChange});
+  const SettingsScreen({super.key});
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -15,15 +15,15 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   final _urlController = TextEditingController();
-  bool _isTesting = false;
-  String? _testResult;
-  bool _isTestSuccess = false;
-  Map<String, String>? _userProfile;
 
   @override
   void initState() {
     super.initState();
-    _loadSettings();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _urlController.text = context.read<SettingsProvider>().baseUrl;
+      context.read<AuthProvider>().refreshProfile();
+    });
   }
 
   @override
@@ -32,48 +32,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
     super.dispose();
   }
 
-  Future<void> _loadSettings() async {
-    final url = await StorageService.getBaseUrl();
-    final profile = await StorageService.getUserProfile();
-    if (!mounted) return;
-    setState(() {
-      _urlController.text = url;
-      _userProfile = profile;
-    });
-  }
-
   Future<void> _saveUrl(String url) async {
-    await StorageService.setBaseUrl(url);
-    setState(() => _urlController.text = url);
-    _testConnection();
-    widget.onStateChange();
+    final settings = context.read<SettingsProvider>();
+    await settings.saveBaseUrl(url);
+    if (!mounted) return;
+    setState(() => _urlController.text = settings.baseUrl);
   }
 
   Future<void> _testConnection() async {
-    setState(() {
-      _isTesting = true;
-      _testResult = null;
-    });
-
-    await StorageService.setBaseUrl(_urlController.text.trim());
-    final res = await ApiService.checkHealth();
-
-    if (!mounted) return;
-    setState(() {
-      _isTesting = false;
-      _isTestSuccess = res['online'] == true;
-      _testResult = _isTestSuccess
-          ? 'Terhubung ke FastAPI (${res['message']})'
-          : 'Gagal terhubung: ${res['message']}';
-    });
-
-    widget.onStateChange();
+    await context.read<SettingsProvider>().testConnection();
   }
 
   Future<void> _logout() async {
-    await StorageService.clearSession();
-    await _loadSettings();
-    widget.onStateChange();
+    await context.read<AuthProvider>().logout();
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Berhasil keluar dari akun.')),
@@ -84,6 +55,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final canPop = Navigator.of(context).canPop();
+    final settings = context.watch<SettingsProvider>();
+    final auth = context.watch<AuthProvider>();
 
     return Scaffold(
       backgroundColor: AppColors.concrete,
@@ -110,7 +83,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Pengaturan', style: appText(size: 22, weight: FontWeight.w800, letterSpacing: -0.5)),
+                        Text('Pengaturan',
+                            style: appText(
+                                size: 22,
+                                weight: FontWeight.w800,
+                                letterSpacing: -0.5)),
                         const SizedBox(height: 3),
                         Text(
                           'Akun, server, dan info aplikasi',
@@ -126,9 +103,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
                 children: [
-                  _buildAccountPanel(),
+                  _buildAccountPanel(auth),
                   const SizedBox(height: 14),
-                  _buildServerPanel(),
+                  _buildServerPanel(settings),
                   const SizedBox(height: 14),
                   _buildAboutPanel(),
                 ],
@@ -140,12 +117,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _buildAccountPanel() {
-    final name = _userProfile != null
-        ? (_userProfile!['full_name'] ?? _userProfile!['username']!)
+  Widget _buildAccountPanel(AuthProvider auth) {
+    final profile = auth.profile;
+    final name = profile != null
+        ? (profile['full_name'] ?? profile['username']!)
         : 'Tamu';
-    final subtitle = _userProfile != null
-        ? '@${_userProfile!['username']}'
+    final subtitle = profile != null
+        ? '@${profile['username']}'
         : 'Riwayat dicatat sebagai mode publik';
 
     return AppPanel(
@@ -161,7 +139,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 alignment: Alignment.center,
                 child: Text(
                   name.isNotEmpty ? name.substring(0, 1).toUpperCase() : '?',
-                  style: appText(size: 18, weight: FontWeight.w800, color: AppColors.panel),
+                  style: appText(
+                      size: 18, weight: FontWeight.w800, color: AppColors.panel),
                 ),
               ),
               const SizedBox(width: 12),
@@ -171,14 +150,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   children: [
                     Text(name, style: appText(size: 15, weight: FontWeight.w800)),
                     const SizedBox(height: 2),
-                    Text(subtitle, style: appText(size: 11, color: AppColors.inkSoft)),
+                    Text(subtitle,
+                        style: appText(size: 11, color: AppColors.inkSoft)),
                   ],
                 ),
               ),
             ],
           ),
           const SizedBox(height: 14),
-          if (_userProfile != null)
+          if (profile != null)
             AppSecondaryButton(
               label: 'Keluar dari akun',
               icon: Icons.logout,
@@ -195,8 +175,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   MaterialPageRoute(
                     builder: (context) => AuthScreen(
                       onAuthSuccess: () {
-                        _loadSettings();
-                        widget.onStateChange();
+                        context.read<AuthProvider>().refreshProfile();
                       },
                     ),
                   ),
@@ -208,7 +187,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _buildServerPanel() {
+  Widget _buildServerPanel(SettingsProvider settings) {
+    if (_urlController.text.isEmpty && settings.baseUrl.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _urlController.text.isEmpty) {
+          _urlController.text = settings.baseUrl;
+        }
+      });
+    }
+
     return AppPanel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -230,7 +217,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
           const SizedBox(height: 10),
-          Text('Preset cepat', style: appText(size: 10, weight: FontWeight.w800, color: AppColors.inkSoft)),
+          Text('Preset cepat',
+              style: appText(
+                  size: 10,
+                  weight: FontWeight.w800,
+                  color: AppColors.inkSoft)),
           const SizedBox(height: 6),
           Wrap(
             spacing: 7,
@@ -245,10 +236,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
           AppPrimaryButton(
             label: 'Uji koneksi server',
             icon: Icons.wifi_tethering,
-            loading: _isTesting,
-            onPressed: _isTesting ? null : _testConnection,
+            loading: settings.isTesting,
+            onPressed: settings.isTesting ? null : _testConnection,
           ),
-          if (_testResult != null) ...[
+          if (settings.testResult != null) ...[
             const SizedBox(height: 10),
             Container(
               width: double.infinity,
@@ -256,16 +247,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
               decoration: BoxDecoration(
                 color: AppColors.panel,
                 border: Border.all(
-                  color: _isTestSuccess ? AppColors.organic : AppColors.brick,
+                  color: settings.isTestSuccess ? AppColors.organic : AppColors.brick,
                   width: 2,
                 ),
               ),
               child: Text(
-                _testResult!,
+                settings.testResult!,
                 style: appText(
                   size: 11,
                   weight: FontWeight.w700,
-                  color: _isTestSuccess ? AppColors.organic : AppColors.brick,
+                  color: settings.isTestSuccess ? AppColors.organic : AppColors.brick,
                   height: 1.4,
                 ),
               ),
@@ -283,7 +274,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         onTap: () => _saveUrl(url),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-          decoration: BoxDecoration(border: Border.all(color: AppColors.ink, width: 1.5)),
+          decoration:
+              BoxDecoration(border: Border.all(color: AppColors.ink, width: 1.5)),
           child: Text(label, style: appText(size: 10, weight: FontWeight.w700)),
         ),
       ),
@@ -307,7 +299,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Versi aplikasi', style: appText(size: 11, color: AppColors.inkSoft)),
+              Text('Versi aplikasi',
+                  style: appText(size: 11, color: AppColors.inkSoft)),
               Text('v1.0.0', style: appText(size: 11, weight: FontWeight.w800)),
             ],
           ),

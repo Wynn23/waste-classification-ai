@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
-import '../models/prediction_result.dart';
-import '../models/waste_guide_model.dart';
+import '../../domain/entities/prediction_result.dart';
+import '../../domain/entities/waste_guide_category.dart';
 import '../theme/app_theme.dart';
 import '../widgets/confidence_bar.dart';
 

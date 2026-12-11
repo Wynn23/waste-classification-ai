@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../models/waste_guide_model.dart';
+import '../../domain/entities/waste_guide_category.dart';
 import '../theme/app_theme.dart';
 
 class GuideScreen extends StatefulWidget {

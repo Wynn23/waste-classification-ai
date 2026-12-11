@@ -3,9 +3,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:image_cropper/image_cropper.dart';
+import 'package:provider/provider.dart';
 
-import '../services/api_service.dart';
-import '../services/storage_service.dart';
+import '../providers/auth_provider.dart';
+import '../providers/scan_provider.dart';
+import '../providers/settings_provider.dart';
 import '../theme/app_theme.dart';
 import 'result_screen.dart';
 import 'settings_screen.dart';
@@ -25,31 +27,19 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  Uint8List? _selectedImageBytes;
-  String _selectedImageName = 'waste.jpg';
-  bool _isLoading = false;
-  String? _errorMessage;
-  bool _isBackendOnline = false;
-  Map<String, String>? _userProfile;
-
   final ImagePicker _picker = ImagePicker();
 
   @override
   void initState() {
     super.initState();
-    _refreshStatus();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context.read<SettingsProvider>().refreshHealth();
+      context.read<AuthProvider>().refreshProfile();
+    });
   }
 
-  Future<void> _refreshStatus() async {
-    final health = await ApiService.checkHealth();
-    final profile = await StorageService.getUserProfile();
-    if (mounted) {
-      setState(() {
-        _isBackendOnline = health['online'] == true;
-        _userProfile = profile;
-      });
-    }
-  }
+  ScanProvider get _scan => context.read<ScanProvider>();
 
   bool get _isCameraSupported {
     if (kIsWeb) return false;
@@ -90,7 +80,8 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
 
-    setState(() => _errorMessage = null);
+    setState(() {});
+    _scan.clearError();
     try {
       final pickedFile = await _picker.pickImage(
         source: source,
@@ -104,14 +95,11 @@ class _HomeScreenState extends State<HomeScreen> {
           await _cropImage(pickedFile);
         } else {
           final bytes = await pickedFile.readAsBytes();
-          setState(() {
-            _selectedImageBytes = bytes;
-            _selectedImageName = pickedFile.name;
-          });
+          _scan.setImage(bytes, name: pickedFile.name);
         }
       }
     } catch (e) {
-      setState(() => _errorMessage = 'Gagal mengambil gambar: $e');
+      _scan.setError('Gagal mengambil gambar: $e');
     }
   }
 
@@ -146,31 +134,19 @@ class _HomeScreenState extends State<HomeScreen> {
 
       if (cropped != null) {
         final bytes = await cropped.readAsBytes();
-        setState(() {
-          _selectedImageBytes = bytes;
-          _selectedImageName = pickedFile.name;
-        });
+        _scan.setImage(bytes, name: pickedFile.name);
       } else {
         final bytes = await pickedFile.readAsBytes();
-        setState(() {
-          _selectedImageBytes = bytes;
-          _selectedImageName = pickedFile.name;
-        });
+        _scan.setImage(bytes, name: pickedFile.name);
       }
     } catch (_) {
       final bytes = await pickedFile.readAsBytes();
-      setState(() {
-        _selectedImageBytes = bytes;
-        _selectedImageName = pickedFile.name;
-      });
+      _scan.setImage(bytes, name: pickedFile.name);
     }
   }
 
   Future<void> _generateSampleImage(String label, String classId, Color color, String emoji) async {
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
+    _scan.clearError();
 
     try {
       final recorder = ui.PictureRecorder();
@@ -220,68 +196,46 @@ class _HomeScreenState extends State<HomeScreen> {
       final byteData = await img.toByteData(format: ui.ImageByteFormat.png);
       final Uint8List pngBytes = byteData!.buffer.asUint8List();
 
-      setState(() {
-        _selectedImageBytes = pngBytes;
-        _selectedImageName = 'sample_${classId.toLowerCase()}.png';
-        _isLoading = false;
-      });
+      _scan.setImage(pngBytes, name: 'sample_${classId.toLowerCase()}.png');
     } catch (e) {
-      setState(() {
-        _isLoading = false;
-        _errorMessage = 'Gagal membuat sampel: $e';
-      });
+      _scan.setError('Gagal membuat sampel: $e');
     }
   }
 
   Future<void> _classifyImage() async {
-    if (_selectedImageBytes == null) return;
+    final scan = context.read<ScanProvider>();
+    if (!scan.hasImage) return;
 
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
+    final imageBytes = scan.imageBytes;
+    final ok = await scan.classify();
+    if (!mounted || !ok) return;
 
-    try {
-      final result = await ApiService.predictWaste(
-        _selectedImageBytes!,
-        filename: _selectedImageName,
-      );
-      if (mounted) {
-        setState(() => _isLoading = false);
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => ResultScreen(
-              result: result,
-              imageBytes: _selectedImageBytes,
-              onScanAgain: () {
-                setState(() => _selectedImageBytes = null);
-              },
-            ),
-          ),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-          _errorMessage = e.toString().replaceAll('Exception: ', '');
-        });
-      }
-    }
+    final result = scan.lastResult;
+    if (result == null) return;
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => ResultScreen(
+          result: result,
+          imageBytes: imageBytes,
+          onScanAgain: () => scan.clearImage(),
+        ),
+      ),
+    );
   }
 
   void _openSettings() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => SettingsScreen(onStateChange: _refreshStatus),
-      ),
+      MaterialPageRoute(builder: (context) => const SettingsScreen()),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final profile = context.watch<AuthProvider>().profile;
+
     return Scaffold(
       backgroundColor: AppColors.concrete,
       body: SafeArea(
@@ -291,13 +245,13 @@ class _HomeScreenState extends State<HomeScreen> {
             _buildHeader(),
             Expanded(
               child: RefreshIndicator(
-                onRefresh: _refreshStatus,
+                onRefresh: () => context.read<SettingsProvider>().refreshHealth(),
                 color: AppColors.ink,
                 backgroundColor: AppColors.panel,
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
                   children: [
-                    if (_userProfile != null) ...[
+                    if (profile != null) ...[
                       _buildGreeting(),
                       const SizedBox(height: 14),
                     ],
@@ -327,6 +281,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildHeader() {
+    final isBackendOnline = context.watch<SettingsProvider>().isBackendOnline;
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
       decoration: const BoxDecoration(
@@ -345,8 +300,8 @@ class _HomeScreenState extends State<HomeScreen> {
           Text('WASTEAI', style: appText(size: 16, weight: FontWeight.w800, letterSpacing: -0.2)),
           const Spacer(),
           AppStatusBadge(
-            online: _isBackendOnline,
-            label: _isBackendOnline ? 'Online' : 'Offline',
+            online: isBackendOnline,
+            label: isBackendOnline ? 'Online' : 'Offline',
           ),
           IconButton(
             onPressed: _openSettings,
@@ -359,8 +314,10 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildGreeting() {
-    final fullName = _userProfile!['full_name'] ?? '';
-    final name = fullName.isNotEmpty ? fullName : (_userProfile!['username'] ?? '');
+    final profile = context.watch<AuthProvider>().profile;
+    if (profile == null) return const SizedBox.shrink();
+    final fullName = profile['full_name'] ?? '';
+    final name = fullName.isNotEmpty ? fullName : (profile['username'] ?? '');
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
@@ -383,6 +340,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildTray() {
+    final scan = context.watch<ScanProvider>();
     return AppPanel(
       padding: EdgeInsets.zero,
       hardShadow: true,
@@ -429,12 +387,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 const SizedBox(height: 8),
                 AppPrimaryButton(
-                  label: _isLoading ? 'Menganalisis…' : 'Klasifikasi sampah',
+                  label: scan.isLoading ? 'Menganalisis…' : 'Klasifikasi sampah',
                   icon: Icons.center_focus_strong,
-                  loading: _isLoading,
-                  onPressed: (_selectedImageBytes != null && !_isLoading) ? _classifyImage : null,
+                  loading: scan.isLoading,
+                  onPressed: (scan.imageBytes != null && !scan.isLoading) ? _classifyImage : null,
                 ),
-                if (_errorMessage != null) ...[
+                if (scan.errorMessage != null) ...[
                   const SizedBox(height: 10),
                   Container(
                     width: double.infinity,
@@ -450,7 +408,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            _errorMessage!,
+                            scan.errorMessage!,
                             style: appText(size: 12, color: AppColors.brick, height: 1.4),
                           ),
                         ),
@@ -467,7 +425,8 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildDropZone() {
-    if (_selectedImageBytes != null) {
+    final scan = context.watch<ScanProvider>();
+    if (scan.imageBytes != null) {
       return Stack(
         children: [
           Container(
@@ -477,9 +436,9 @@ class _HomeScreenState extends State<HomeScreen> {
               color: AppColors.ink,
               border: Border.all(color: AppColors.ink, width: 2),
             ),
-            child: Image.memory(_selectedImageBytes!, fit: BoxFit.contain),
+            child: Image.memory(scan.imageBytes!, fit: BoxFit.contain),
           ),
-          if (_isLoading)
+          if (scan.isLoading)
             Positioned.fill(
               child: Container(
                 color: AppColors.ink.withAlpha(150),
@@ -501,14 +460,14 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
             ),
-          if (!_isLoading)
+          if (!scan.isLoading)
             Positioned(
               top: 6,
               right: 6,
               child: Material(
                 color: AppColors.ink,
                 child: InkWell(
-                  onTap: () => setState(() => _selectedImageBytes = null),
+                  onTap: scan.clearImage,
                   child: const Padding(
                     padding: EdgeInsets.all(6),
                     child: Icon(Icons.close, size: 18, color: AppColors.panel),
@@ -524,7 +483,7 @@ class _HomeScreenState extends State<HomeScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
               color: AppColors.ink.withAlpha(220),
               child: Text(
-                _selectedImageName,
+                scan.imageName,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: appText(size: 10, weight: FontWeight.w600, color: AppColors.panel),

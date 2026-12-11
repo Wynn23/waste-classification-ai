@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
-import '../services/api_service.dart';
+import 'package:provider/provider.dart';
+
+import '../providers/auth_provider.dart';
 import '../theme/app_theme.dart';
 
 class AuthScreen extends StatefulWidget {
@@ -41,40 +43,33 @@ class _AuthScreenState extends State<AuthScreen> {
       _errorMessage = null;
     });
 
+    final auth = context.read<AuthProvider>();
     final username = _usernameController.text.trim();
     final password = _passwordController.text.trim();
 
+    bool ok;
     if (_isLogin) {
-      final res = await ApiService.login(username, password);
-      if (mounted) {
-        setState(() => _isLoading = false);
-        if (res['success'] == true) {
-          widget.onAuthSuccess();
-          Navigator.pop(context);
-        } else {
-          setState(() => _errorMessage = res['message']?.toString() ?? 'Login gagal');
-        }
-      }
+      ok = await auth.login(username, password);
     } else {
       final email = _emailController.text.trim();
       final fullName = _fullNameController.text.trim();
-
-      final res = await ApiService.register(
+      ok = await auth.register(
         username: username,
         email: email,
         password: password,
         fullName: fullName.isNotEmpty ? fullName : null,
       );
+    }
 
-      if (mounted) {
-        setState(() => _isLoading = false);
-        if (res['success'] == true) {
-          widget.onAuthSuccess();
-          Navigator.pop(context);
-        } else {
-          setState(() => _errorMessage = res['message']?.toString() ?? 'Registrasi gagal');
-        }
-      }
+    if (!mounted) return;
+    setState(() {
+      _isLoading = false;
+      _errorMessage = ok ? null : (auth.errorMessage ?? 'Terjadi kesalahan');
+    });
+
+    if (ok) {
+      widget.onAuthSuccess();
+      Navigator.pop(context);
     }
   }
 

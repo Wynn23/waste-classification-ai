@@ -1,18 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Palet material sorting-station: lantai beton, tinta hijau-gelap,
-/// kuning sinyal untuk aksi, dan warna material sebagai kode fungsional.
+/// Palet eco-sustainability: latar sage muda, tinta hijau hutan,
+/// aksen daun untuk aksi, dan warna material sebagai kode fungsional.
 class AppColors {
-  static const ink = Color(0xFF17231E);
-  static const inkSoft = Color(0xFF47554D);
-  static const concrete = Color(0xFFDADCD3);
-  static const concrete2 = Color(0xFFCCD0C6);
-  static const panel = Color(0xFFFBFBF7);
-  static const line = Color(0xFFA9B0A6);
-  static const signal = Color(0xFFF2B233);
-  static const signalDeep = Color(0xFFC98F12);
-  static const brick = Color(0xFFB93B25);
+  static const ink = Color(0xFF122A1C);
+  static const inkSoft = Color(0xFF46603F);
+  static const concrete = Color(0xFFE8F1E4);
+  static const concrete2 = Color(0xFFD6E5D0);
+  static const panel = Color(0xFFFCFDF9);
+  static const line = Color(0xFFB3C8AC);
+  static const signal = Color(0xFF7BC043);
+  static const signalDeep = Color(0xFF4F8B2C);
+  static const brick = Color(0xFFC0492E);
 
   static const organic = Color(0xFF2E7D4F);
   static const plastic = Color(0xFFC98A00);

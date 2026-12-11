@@ -101,7 +101,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
       onClick={onClose}
     >
       <div
-        className="relative my-auto w-full max-w-md border-2 border-ink bg-panel shadow-[10px_10px_0_0_#17231E]"
+        className="relative my-auto w-full max-w-md border-2 border-ink bg-panel shadow-[10px_10px_0_0_#122A1C]"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"

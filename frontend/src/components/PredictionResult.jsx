@@ -2,28 +2,28 @@ import React from 'react';
 
 // Nama, warna material, dan warna teks kontras untuk 12 kategori
 const THEME = {
-  battery: { name: 'Baterai & Limbah B3', swatch: '#B93B25', on: '#FBFBF7' },
-  biological: { name: 'Organik & Sisa Makanan', swatch: '#2E7D4F', on: '#FBFBF7' },
-  'brown-glass': { name: 'Kaca Cokelat', swatch: '#6B4423', on: '#FBFBF7' },
-  cardboard: { name: 'Kardus & Karton', swatch: '#B4701E', on: '#FBFBF7' },
-  clothes: { name: 'Pakaian & Tekstil', swatch: '#A83E6B', on: '#FBFBF7' },
-  'green-glass': { name: 'Kaca Hijau', swatch: '#3B7A3B', on: '#FBFBF7' },
-  metal: { name: 'Kaleng & Logam', swatch: '#5E6A66', on: '#FBFBF7' },
-  paper: { name: 'Kertas', swatch: '#2F6FB0', on: '#FBFBF7' },
-  plastic: { name: 'Plastik', swatch: '#C98A00', on: '#17231E' },
-  shoes: { name: 'Sepatu & Alas Kaki', swatch: '#6B4FA0', on: '#FBFBF7' },
-  trash: { name: 'Residu & Campuran', swatch: '#4A4F4C', on: '#FBFBF7' },
-  'white-glass': { name: 'Kaca Bening', swatch: '#1F7F7D', on: '#FBFBF7' },
+  battery: { name: 'Baterai & Limbah B3', swatch: '#B93B25', on: '#FCFDF9' },
+  biological: { name: 'Organik & Sisa Makanan', swatch: '#2E7D4F', on: '#FCFDF9' },
+  'brown-glass': { name: 'Kaca Cokelat', swatch: '#6B4423', on: '#FCFDF9' },
+  cardboard: { name: 'Kardus & Karton', swatch: '#B4701E', on: '#FCFDF9' },
+  clothes: { name: 'Pakaian & Tekstil', swatch: '#A83E6B', on: '#FCFDF9' },
+  'green-glass': { name: 'Kaca Hijau', swatch: '#3B7A3B', on: '#FCFDF9' },
+  metal: { name: 'Kaleng & Logam', swatch: '#5E6A66', on: '#FCFDF9' },
+  paper: { name: 'Kertas', swatch: '#2F6FB0', on: '#FCFDF9' },
+  plastic: { name: 'Plastik', swatch: '#C98A00', on: '#122A1C' },
+  shoes: { name: 'Sepatu & Alas Kaki', swatch: '#6B4FA0', on: '#FCFDF9' },
+  trash: { name: 'Residu & Campuran', swatch: '#4A4F4C', on: '#FCFDF9' },
+  'white-glass': { name: 'Kaca Bening', swatch: '#1F7F7D', on: '#FCFDF9' },
   // Fallback kelas lama
-  Organic: { name: 'Organik', swatch: '#2E7D4F', on: '#FBFBF7' },
-  Plastic: { name: 'Plastik', swatch: '#C98A00', on: '#17231E' },
-  Paper: { name: 'Kertas', swatch: '#2F6FB0', on: '#FBFBF7' },
-  Cardboard: { name: 'Kardus', swatch: '#B4701E', on: '#FBFBF7' },
-  Metal: { name: 'Logam', swatch: '#5E6A66', on: '#FBFBF7' },
-  Glass: { name: 'Kaca', swatch: '#1F7F7D', on: '#FBFBF7' },
+  Organic: { name: 'Organik', swatch: '#2E7D4F', on: '#FCFDF9' },
+  Plastic: { name: 'Plastik', swatch: '#C98A00', on: '#122A1C' },
+  Paper: { name: 'Kertas', swatch: '#2F6FB0', on: '#FCFDF9' },
+  Cardboard: { name: 'Kardus', swatch: '#B4701E', on: '#FCFDF9' },
+  Metal: { name: 'Logam', swatch: '#5E6A66', on: '#FCFDF9' },
+  Glass: { name: 'Kaca', swatch: '#1F7F7D', on: '#FCFDF9' },
 };
 
-const FALLBACK = { name: 'Material', swatch: '#5E6A66', on: '#FBFBF7' };
+const FALLBACK = { name: 'Material', swatch: '#5E6A66', on: '#FCFDF9' };
 
 export default function PredictionResult({ result }) {
   if (!result) return null;

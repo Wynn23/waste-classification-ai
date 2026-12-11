@@ -1,28 +1,37 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-class StorageService {
+/// Sumber data lokal (on-device) untuk konfigurasi server, token, dan profil.
+/// Bagian dari lapisan Data pada Clean Architecture.
+class LocalDataSource {
   static const String _keyBaseUrl = 'wasteai_base_url';
   static const String _keyAuthToken = 'wasteai_auth_token';
   static const String _keyUserData = 'wasteai_user_info';
 
-  static String getDefaultBaseUrl() {
+  /// Base URL bawaan yang bisa diinjeksi saat build APK:
+  /// flutter build apk --dart-define=WASTE_AI_API_BASE_URL=https://api.domain.com
+  static const String _envBaseUrl =
+      String.fromEnvironment('WASTE_AI_API_BASE_URL', defaultValue: '');
+
+  String getDefaultBaseUrl() {
+    if (_envBaseUrl.isNotEmpty) {
+      return _envBaseUrl;
+    }
     if (kIsWeb) {
       return 'http://localhost:8000';
     }
     if (defaultTargetPlatform == TargetPlatform.android) {
-      // Default Android emulator IP pointing to host machine
       return 'http://10.0.2.2:8000';
     }
     return 'http://localhost:8000';
   }
 
-  static Future<String> getBaseUrl() async {
+  Future<String> getBaseUrl() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString(_keyBaseUrl) ?? getDefaultBaseUrl();
   }
 
-  static Future<void> setBaseUrl(String url) async {
+  Future<void> setBaseUrl(String url) async {
     final prefs = await SharedPreferences.getInstance();
     String sanitized = url.trim();
     if (sanitized.endsWith('/')) {
@@ -31,12 +40,12 @@ class StorageService {
     await prefs.setString(_keyBaseUrl, sanitized);
   }
 
-  static Future<String?> getToken() async {
+  Future<String?> getToken() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString(_keyAuthToken);
   }
 
-  static Future<void> setToken(String? token) async {
+  Future<void> setToken(String? token) async {
     final prefs = await SharedPreferences.getInstance();
     if (token == null) {
       await prefs.remove(_keyAuthToken);
@@ -45,7 +54,7 @@ class StorageService {
     }
   }
 
-  static Future<void> saveUserProfile({
+  Future<void> saveUserProfile({
     required String username,
     required String email,
     String? fullName,
@@ -58,7 +67,7 @@ class StorageService {
     }
   }
 
-  static Future<Map<String, String>?> getUserProfile() async {
+  Future<Map<String, String>?> getUserProfile() async {
     final prefs = await SharedPreferences.getInstance();
     final username = prefs.getString('${_keyUserData}_username');
     final email = prefs.getString('${_keyUserData}_email');
@@ -74,7 +83,7 @@ class StorageService {
     return null;
   }
 
-  static Future<void> clearSession() async {
+  Future<void> clearSession() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_keyAuthToken);
     await prefs.remove('${_keyUserData}_username');
