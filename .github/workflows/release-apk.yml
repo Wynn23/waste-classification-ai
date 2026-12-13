@@ -34,6 +34,11 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
+          # Pin ke versi yang dipakai & tervalidasi di proyek (Dart 3.9.2).
+          # Flutter 3.47+ menandai import material.dart sebagai deprecated (info);
+          # `flutter analyze` menganggap info sebagai kegagalan, sehingga build CI
+          # akan gagal pada toolchain yang lebih baru.
+          flutter-version: "3.35.3"
           channel: stable
           cache: true
 
