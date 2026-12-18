@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Navbar from './components/Navbar';
+import LandingPage from './components/LandingPage';
 import ImageUploader from './components/ImageUploader';
 import PredictionResult from './components/PredictionResult';
 import PredictionHistory from './components/PredictionHistory';
@@ -19,7 +20,7 @@ import {
 import { getRewardsState, handleClassificationReward, mapBackendToState, getLevelInfo } from './services/rewards';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState('scanner');
+  const [activeTab, setActiveTab] = useState('landing');
   const [predictionResult, setPredictionResult] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState(null);
@@ -250,6 +251,16 @@ export default function App() {
             </div>
           )}
         </div>
+
+        {/* Tab 0: Landing Page & Download APK */}
+        {activeTab === 'landing' && (
+          <LandingPage
+            onStartScan={() => setActiveTab('scanner')}
+            onViewClasses={() => setActiveTab('classes')}
+            onViewRewards={() => setActiveTab('rewards')}
+            backendStatus={backendStatus}
+          />
+        )}
 
         {/* Tab 1: Scanner & Klasifikasi */}
         {activeTab === 'scanner' && (
