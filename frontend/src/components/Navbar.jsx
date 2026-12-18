@@ -60,7 +60,7 @@ export default function Navbar({ onNavClick, activeTab, currentUser, onOpenAuth,
           <div className="ml-auto flex items-center gap-2">
             {/* Quick Download APK */}
             <a
-              href="/downloads/WasteAI.apk"
+              href={`${import.meta.env.BASE_URL}downloads/WasteAI.apk`}
               download="WasteAI-v1.0.0.apk"
               title="Download Aplikasi Android (APK)"
               className="hidden items-center gap-1.5 border-2 border-ink bg-panel px-2.5 py-1 text-small font-extrabold text-ink transition-colors hover:bg-signal sm:inline-flex"

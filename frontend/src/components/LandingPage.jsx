@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 
 const APK_INFO = {
   filename: 'WasteAI-v1.0.0.apk',
-  url: '/downloads/WasteAI.apk',
+  url: `${import.meta.env.BASE_URL}downloads/WasteAI.apk`,
   version: 'v1.0.0',
   sizeLabel: '47.3 MB',
   minAndroid: 'Android 6.0+',
