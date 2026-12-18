@@ -9,4 +9,4 @@ python-dotenv>=1.0.0
 pyjwt>=2.8.0
 passlib[bcrypt]>=1.7.4
 bcrypt>=4.0.0
-# tensorflow>=2.15.0  # Aktifkan jika menggunakan model Keras .h5 asli
+tensorflow-cpu>=2.16.1
