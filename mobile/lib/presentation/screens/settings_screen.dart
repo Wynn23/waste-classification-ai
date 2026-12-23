@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/config/api_config.dart';
 import '../providers/auth_provider.dart';
 import '../providers/settings_provider.dart';
 import '../theme/app_theme.dart';
@@ -40,7 +41,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _testConnection() async {
-    await context.read<SettingsProvider>().testConnection();
+    final settings = context.read<SettingsProvider>();
+    final typedUrl = _urlController.text.trim();
+    if (typedUrl.isNotEmpty) {
+      await settings.saveBaseUrl(typedUrl);
+      if (!mounted) return;
+      setState(() => _urlController.text = settings.baseUrl);
+    } else {
+      await settings.testConnection();
+    }
   }
 
   Future<void> _logout() async {
@@ -211,9 +220,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
             controller: _urlController,
             style: appText(size: 13),
             keyboardType: TextInputType.url,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _testConnection(),
             decoration: const InputDecoration(
               labelText: 'Base URL',
-              hintText: 'http://10.0.2.2:8000',
+              hintText: ApiConfig.productionBaseUrl,
             ),
           ),
           const SizedBox(height: 10),
@@ -227,6 +238,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             spacing: 7,
             runSpacing: 7,
             children: [
+              _presetChip('Cloud (Railway)', ApiConfig.productionBaseUrl),
               _presetChip('Emulator Android', 'http://10.0.2.2:8000'),
               _presetChip('Localhost', 'http://127.0.0.1:8000'),
               _presetChip('Wi-Fi LAN', 'http://192.168.1.100:8000'),
@@ -301,7 +313,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             children: [
               Text('Versi aplikasi',
                   style: appText(size: 11, color: AppColors.inkSoft)),
-              Text('v1.0.0', style: appText(size: 11, weight: FontWeight.w800)),
+              Text('v1.0.1', style: appText(size: 11, weight: FontWeight.w800)),
             ],
           ),
         ],

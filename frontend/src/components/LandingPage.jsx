@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 
 const APK_INFO = {
-  filename: 'WasteAI-v1.0.0.apk',
+  filename: 'WasteAI-v1.0.1.apk',
   url: `${import.meta.env.BASE_URL}downloads/WasteAI.apk`,
-  version: 'v1.0.0',
-  sizeLabel: '47.3 MB',
+  version: 'v1.0.1',
+  sizeLabel: '50.2 MB',
   minAndroid: 'Android 6.0+',
 };
 
@@ -50,7 +50,7 @@ const INSTALL_STEPS = [
   {
     step: '1',
     title: 'Unduh file APK',
-    detail: 'Tekan tombol Download APK Android di halaman ini untuk menyimpan file WasteAI-v1.0.0.apk ke penyimpanan ponsel Anda.',
+    detail: 'Tekan tombol Download APK Android di halaman ini untuk menyimpan file WasteAI-v1.0.1.apk ke penyimpanan ponsel Anda.',
   },
   {
     step: '2',
@@ -59,8 +59,8 @@ const INSTALL_STEPS = [
   },
   {
     step: '3',
-    title: 'Buka aplikasi & atur alamat server',
-    detail: 'Masuk ke menu Pengaturan di aplikasi jika menggunakan backend lokal: gunakan IP Wi-Fi laptop (mis. http://192.168.1.10:8000) pada HP fisik, atau http://10.0.2.2:8000 pada Emulator.',
+    title: 'Buka aplikasi & cek status server',
+    detail: 'APK ini sudah terhubung otomatis ke backend cloud WasteAI. Jika ingin memakai backend lokal, buka menu Pengaturan lalu pilih preset Emulator Android, Localhost, atau Wi-Fi LAN.',
   },
 ];
 

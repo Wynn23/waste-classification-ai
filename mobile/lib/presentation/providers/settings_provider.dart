@@ -30,7 +30,7 @@ class SettingsProvider extends ChangeNotifier {
 
   Future<void> saveBaseUrl(String url) async {
     await _settingsRepository.setBaseUrl(url);
-    _baseUrl = url.trim().replaceAll(RegExp(r'/$'), '');
+    _baseUrl = await _settingsRepository.getBaseUrl();
     notifyListeners();
     await testConnection();
   }
@@ -51,8 +51,11 @@ class SettingsProvider extends ChangeNotifier {
     _isTesting = false;
     _isTestSuccess = res['online'] == true;
     _isBackendOnline = _isTestSuccess;
+    final modelStatus = res['model_loaded'] == true
+        ? 'Model AI aktif'
+        : 'Mode heuristic fallback';
     _testResult = _isTestSuccess
-        ? 'Terhubung ke FastAPI (${res['message']})'
+        ? 'Terhubung ke FastAPI (${res['message']} • $modelStatus)'
         : 'Gagal terhubung: ${res['message']}';
     notifyListeners();
   }

@@ -129,9 +129,10 @@ python -m http.server 5500 --directory landing
 
 Ada tiga cara menentukan base URL backend:
 
-1. **Menu Pengaturan di aplikasi** — ubah `Base URL`, lalu tekan “Uji koneksi server”.
-2. **Default emulator Android** — `http://10.0.2.2:8000`.
-3. **Saat build APK** — gunakan `--dart-define`:
+1. **Menu Pengaturan di aplikasi** — ubah `Base URL` atau pilih preset yang tersedia, lalu tekan “Uji koneksi server”.
+2. **Default build release** — otomatis memakai backend cloud `https://wasteai-backend-production.up.railway.app`.
+   Build debug tetap memakai `http://10.0.2.2:8000` (Emulator Android) atau `http://localhost:8000` (desktop/web).
+3. **Saat build APK** — gunakan `--dart-define` untuk override alamat backend:
 
 ```bash
 flutter build apk --release \
@@ -139,7 +140,8 @@ flutter build apk --release \
 ```
 
 Nilai `WASTE_AI_API_BASE_URL` dibaca oleh `LocalDataSource` dan menjadi default
-sebelum pengguna mengubahnya di menu Pengaturan.
+sebelum pengguna mengubahnya di menu Pengaturan. Jika tidak diisi, build release
+memakai alamat backend cloud di atas.
 
 ---
 
@@ -228,9 +230,10 @@ https://github.com/Wynn23/waste-classification-ai/releases/latest
 
 ### Secret opsional
 
-Tambahkan repository secret **`API_BASE_URL`** (Settings → Secrets and variables → Actions)
-agar APK yang dirilis otomatis memakai alamat backend tertentu. Jika secret tidak diisi,
-aplikasi memakai default lokal dan pengguna dapat mengubahnya lewat menu Pengaturan.
+Tambahkan repository secret/variable **`API_BASE_URL`** (atau variable **`VITE_API_URL`**)
+di Settings → Secrets and variables → Actions agar APK yang dirilis memakai alamat backend
+tertentu. Jika semuanya kosong, workflow memakai backend cloud
+`https://wasteai-backend-production.up.railway.app`, sehingga APK rilis tetap langsung online.
 
 ### Build lokal
 

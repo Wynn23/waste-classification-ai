@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/config/api_config.dart';
+
 /// Sumber data lokal (on-device) untuk konfigurasi server, token, dan profil.
 /// Bagian dari lapisan Data pada Clean Architecture.
 class LocalDataSource {
@@ -8,14 +10,12 @@ class LocalDataSource {
   static const String _keyAuthToken = 'wasteai_auth_token';
   static const String _keyUserData = 'wasteai_user_info';
 
-  /// Base URL bawaan yang bisa diinjeksi saat build APK:
-  /// flutter build apk --dart-define=WASTE_AI_API_BASE_URL=https://api.domain.com
-  static const String _envBaseUrl =
-      String.fromEnvironment('WASTE_AI_API_BASE_URL', defaultValue: '');
-
   String getDefaultBaseUrl() {
-    if (_envBaseUrl.isNotEmpty) {
-      return _envBaseUrl;
+    if (ApiConfig.envBaseUrl.isNotEmpty) {
+      return _stripTrailingSlashes(ApiConfig.envBaseUrl);
+    }
+    if (kReleaseMode) {
+      return ApiConfig.productionBaseUrl;
     }
     if (kIsWeb) {
       return 'http://localhost:8000';
@@ -26,6 +26,14 @@ class LocalDataSource {
     return 'http://localhost:8000';
   }
 
+  String _stripTrailingSlashes(String url) {
+    var sanitized = url.trim();
+    while (sanitized.endsWith('/')) {
+      sanitized = sanitized.substring(0, sanitized.length - 1);
+    }
+    return sanitized;
+  }
+
   Future<String> getBaseUrl() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString(_keyBaseUrl) ?? getDefaultBaseUrl();
@@ -34,10 +42,16 @@ class LocalDataSource {
   Future<void> setBaseUrl(String url) async {
     final prefs = await SharedPreferences.getInstance();
     String sanitized = url.trim();
-    if (sanitized.endsWith('/')) {
-      sanitized = sanitized.substring(0, sanitized.length - 1);
+    if (sanitized.isNotEmpty &&
+        !sanitized.startsWith('http://') &&
+        !sanitized.startsWith('https://')) {
+      final isLocal = sanitized.startsWith('localhost') ||
+          sanitized.startsWith('127.0.0.1') ||
+          sanitized.startsWith('10.0.2.2') ||
+          sanitized.startsWith('192.168.');
+      sanitized = '${isLocal ? 'http' : 'https'}://$sanitized';
     }
-    await prefs.setString(_keyBaseUrl, sanitized);
+    await prefs.setString(_keyBaseUrl, _stripTrailingSlashes(sanitized));
   }
 
   Future<String?> getToken() async {

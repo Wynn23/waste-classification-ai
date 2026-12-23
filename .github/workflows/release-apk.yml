@@ -53,7 +53,7 @@ jobs:
 
       - name: Build release APK
         env:
-          API_BASE_URL: ${{ secrets.API_BASE_URL }}
+          API_BASE_URL: ${{ secrets.API_BASE_URL || vars.API_BASE_URL || vars.VITE_API_URL || 'https://wasteai-backend-production.up.railway.app' }}
         run: |
           if [ -n "$API_BASE_URL" ]; then
             flutter build apk --release --dart-define=WASTE_AI_API_BASE_URL="$API_BASE_URL"

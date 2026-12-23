@@ -31,7 +31,8 @@ class WasteRemoteDataSource {
     try {
       final baseUrl = await localDataSource.getBaseUrl();
       final uri = Uri.parse('$baseUrl/');
-      final response = await http.get(uri).timeout(const Duration(seconds: 4));
+      final response =
+          await http.get(uri).timeout(const Duration(seconds: 30));
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
@@ -65,7 +66,7 @@ class WasteRemoteDataSource {
       );
 
       final streamedResponse =
-          await request.send().timeout(const Duration(seconds: 25));
+          await request.send().timeout(const Duration(seconds: 60));
       final responseBody = await streamedResponse.stream.bytesToString();
 
       if (streamedResponse.statusCode == 200) {
